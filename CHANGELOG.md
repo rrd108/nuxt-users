@@ -1,6 +1,18 @@
 # Changelog
 
 
+## v1.53.6
+
+[compare changes](https://github.com/rrd108/nuxt-users/compare/v1.53.5...v1.53.6)
+
+### 🩹 Fixes
+
+- Support Nodemailer v10 alongside v7 for email delivery ([65ca3e8](https://github.com/rrd108/nuxt-users/commit/65ca3e8))
+
+### ❤️ Contributors
+
+- Rrd108 ([@rrd108](https://github.com/rrd108))
+
 ## v1.53.5
 
 [compare changes](https://github.com/rrd108/nuxt-users/compare/v1.53.4...v1.53.5)
