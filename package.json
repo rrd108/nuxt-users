@@ -106,7 +106,7 @@
     "db0": "^0.4.0",
     "defu": "^6.1.4",
     "google-auth-library": "^10.4.0",
-    "nodemailer": "^7.0.5"
+    "nodemailer": "^7.0.5 || ^10.1.4"
   },
   "optionalDependencies": {
     "better-sqlite3": "^12.2.0",
@@ -116,7 +116,7 @@
   "peerDependencies": {
     "@nuxt/kit": "^3.17.6 || ^4.0.0",
     "bcrypt": "^6.0.0",
-    "nodemailer": "^7.0.5",
+    "nodemailer": "^7.0.5 || ^10.1.4",
     "nuxt-api-shield": "^1.0.0"
   },
   "peerDependenciesMeta": {
