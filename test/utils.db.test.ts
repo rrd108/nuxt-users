@@ -134,12 +134,12 @@ describe('Utils: DB', () => {
       await createUsersTable(testOptions)
       const sharedDb = await useDb(testOptions)
       const realSql = sharedDb.sql.bind(sharedDb)
-      const spy = vi.spyOn(sharedDb, 'sql').mockImplementation(((strings: TemplateStringsArray, ...values: unknown[]) => {
+      const spy = vi.spyOn(sharedDb, 'sql').mockImplementation((strings, ...values) => {
         if (strings.join('').includes('COUNT(*)')) {
           return Promise.reject(new Error('connection lost'))
         }
         return realSql(strings, ...values)
-      }) as typeof sharedDb.sql)
+      })
 
       try {
         await expect(hasAnyUsers(testOptions)).rejects.toThrow('connection lost')
