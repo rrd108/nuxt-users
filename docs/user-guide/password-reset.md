@@ -336,6 +336,8 @@ The password reset system includes several security measures:
 - **Single-use**: Tokens are deleted after successful use, and only the newest link sent to an email works
 - **Purpose-bound**: A password reset token can only reset a password; it never confirms an email address
 - **Inactive users get no link**: Deactivated users and users who have not confirmed their email receive no reset email, so a reset cannot reopen their account
+- **Clean slate**: A successful reset logs out every session and deletes every passkey of the user, so whoever had access before (a stolen session, or a passkey an intruder added) loses it. The user registers their passkeys again
+- **Verified address**: A successful reset marks the email address as verified, since the link was sent to it
 - **No user enumeration**: Same response for existing, non-existing and inactive emails
 - **Professional email templates**: Clear instructions and security warnings
 

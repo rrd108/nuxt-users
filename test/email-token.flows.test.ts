@@ -4,6 +4,7 @@ import type { DatabaseType, DatabaseConfig, ModuleOptions } from '../src/types'
 import { cleanupTestSetup, createTestSetup } from './test-setup'
 import { createUsersTable, createPasswordResetTokensTable, createPersonalAccessTokensTable, createUser, deleteUser, findUserByEmail } from '../src/runtime/server/utils'
 import { addActiveToUsers } from '../src/runtime/server/utils/add-active-to-users'
+import { createPasskeyTables } from '../src/runtime/server/utils/create-passkey-tables'
 import { resetPassword, sendPasswordResetLink } from '../src/runtime/server/services/password'
 import { confirmUserEmail, registerUser } from '../src/runtime/server/services/registration'
 
@@ -111,6 +112,19 @@ describe('Email token flows', () => {
     await db.sql`UPDATE {${testOptions.tables.users}} SET email_verified_at = NULL WHERE email = ${EMAIL}`
     expect(await resetPassword(await requestReset(), EMAIL, 'NewPassword123!', testOptions)).toBe(true)
     expect(await verifiedAt()).not.toBeNull()
+  })
+
+  it('removes every passkey of the user on a password reset', async () => {
+    await createPasskeyTables(testOptions)
+    const user = await createUser({ email: EMAIL, name: 'Email Flows', password: 'Password123!' }, testOptions)
+    await db.sql`INSERT INTO {${testOptions.tables.passkeys}} (user_id, credential_id, public_key, device_type, name, user_handle) VALUES (${user.id}, 'cred-1', 'pk', 'singleDevice', 'Laptop', 'handle')`
+
+    expect(await resetPassword(await requestReset(), EMAIL, 'NewPassword123!', testOptions)).toBe(true)
+
+    const rows = (await db.sql`SELECT id FROM {${testOptions.tables.passkeys}} WHERE user_id = ${user.id}`).rows!
+    expect(rows).toHaveLength(0)
+    await cleanupTestSetup(dbType, db, [testOptions.connector!.options.path!], testOptions.tables.passkeys)
+    await cleanupTestSetup(dbType, db, [testOptions.connector!.options.path!], testOptions.tables.passkeyChallenges)
   })
 
   it('sends the reset link only to the stored address, not to the address as typed in the request', async () => {

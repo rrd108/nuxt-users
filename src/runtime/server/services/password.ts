@@ -1,6 +1,7 @@
 import { createTransport } from 'nodemailer'
 import { findUserByEmail, updateUserPassword, revokeUserTokens, useDb } from '../utils'
 import { escapeHtml } from '../utils/escape-html'
+import { deletePasskeysForUser } from '../utils/passkey'
 import { isMailerConfigured, reportUndeliveredLink } from '../utils/mailer-configured'
 import { issueEmailToken, consumeEmailToken, EMAIL_TOKEN_TTL_HOURS } from '../utils/email-token'
 import type { ModuleOptions } from 'nuxt-users/utils'
@@ -124,10 +125,14 @@ export const resetPassword = async (
   const db = await useDb(options)
   await db.sql`UPDATE {${options.tables.users}} SET email_verified_at = CURRENT_TIMESTAMP WHERE email = ${email}`
 
-  // Log out every existing session: whoever had access before the reset must not keep it
+  // Log out every existing session and remove every passkey: whoever had access before the reset
+  // (a stolen session, or a passkey an intruder added) must not keep it. The user registers passkeys again.
   const user = await findUserByEmail(email, options)
   if (user) {
     await revokeUserTokens(user.id, options)
+    await deletePasskeysForUser(options, user.id).catch((error) => {
+      console.warn(`[Nuxt Users] Could not delete the passkeys of user ${user.id} after a password reset:`, error)
+    })
   }
 
   console.log(`[Nuxt Users] Password reset successful for email: ${email}`)
