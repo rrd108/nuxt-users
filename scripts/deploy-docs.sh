@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 
 # Configuration
 SERVER_HOST="x_balarama"
@@ -20,49 +21,22 @@ if [ ! -d "$LOCAL_BUILD_PATH" ]; then
     exit 1
 fi
 
-# Create a temporary tar file for transfer
-TEMP_TAR="docs-build-$(date +%Y%m%d-%H%M%S).tar.gz"
-echo -e "${YELLOW}📦 Creating archive: $TEMP_TAR${NC}"
-tar -czf "$TEMP_TAR" -C "$LOCAL_BUILD_PATH" .
-
-# Upload and deploy
-echo -e "${YELLOW}📤 Uploading to $SERVER_HOST...${NC}"
-ssh "$SERVER_HOST" << EOF
-    # Create backup of current docs
+# Back up the current docs and empty the docs directory
+echo -e "${YELLOW}📤 Preparing $SERVER_HOST...${NC}"
+ssh "$SERVER_HOST" bash -euo pipefail << EOF
     if [ -d "$REMOTE_DOCS_PATH" ]; then
         echo "📋 Creating backup of current documentation..."
-        cp -r "$REMOTE_DOCS_PATH" "${REMOTE_DOCS_PATH}-backup-\$(date +%Y%m%d-%H%M%S)"
+        cp -r "$REMOTE_DOCS_PATH" "${REMOTE_DOCS_PATH%/}-backup-\$(date +%Y%m%d-%H%M%S)"
     fi
-    
-    # Create docs directory if it doesn't exist
     mkdir -p "$REMOTE_DOCS_PATH"
-    
-    # Clean the docs directory
-    rm -rf "$REMOTE_DOCS_PATH"/*
-    
+    rm -rf "${REMOTE_DOCS_PATH:?}"/*
     echo "✅ Ready for new files"
 EOF
 
-# Copy the tar file to server
-scp "$TEMP_TAR" "$SERVER_HOST:/tmp/"
-
-# Extract and deploy on server
-ssh "$SERVER_HOST" << EOF
-    echo "📦 Extracting documentation..."
-    tar -xzf "/tmp/$TEMP_TAR" -C "$REMOTE_DOCS_PATH"
-    
-    # Set proper permissions
-    chmod -R 755 "$REMOTE_DOCS_PATH"
-    
-    # Clean up temporary files
-    rm "/tmp/$TEMP_TAR"
-    
-    echo "✅ Documentation deployed successfully!"
-    echo "📁 Location: $REMOTE_DOCS_PATH"
-EOF
-
-# Clean up local temporary file
-rm "$TEMP_TAR"
+# Stream the build straight into the docs directory: no archive in a shared /tmp,
+# and pipefail stops the script when either side fails
+echo -e "${YELLOW}📦 Uploading and extracting documentation...${NC}"
+tar -czf - -C "$LOCAL_BUILD_PATH" . | ssh "$SERVER_HOST" "tar -xzf - -C '$REMOTE_DOCS_PATH' && chmod -R 755 '$REMOTE_DOCS_PATH'"
 
 echo -e "${GREEN}✅ Documentation deployment completed!${NC}"
-echo -e "${YELLOW}🌐 Your docs should now be available on your server${NC}" 
+echo -e "${YELLOW}📁 Location: $REMOTE_DOCS_PATH${NC}"
