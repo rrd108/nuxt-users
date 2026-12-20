@@ -269,21 +269,18 @@ export default defineNuxtConfig({
 
 ### Email Confirmation
 
-**Endpoint:** `GET /api/nuxt-users/confirm-email`
+Confirming takes two steps, so that only the person who registered can activate the account:
 
-**Query Parameters:**
-- `token`: Email confirmation token from the registration email
-- `email`: User's email address
+1. **The link in the email**, `GET /api/nuxt-users/confirm-email?token=…&email=…`, confirms nothing. It redirects to your `emailConfirmationUrl` page with the `token` and `email` in the query. Someone who registered another person's address, or a mail scanner that opens links, cannot activate the account this way.
+2. **The confirmation page** asks for the password chosen at registration and sends `POST /api/nuxt-users/confirm-email` with `{ token, email, password }`. `NUsersEmailConfirmation` does this for you. A wrong password returns `400` with `data.reason: 'wrong_password'` and leaves the link usable; an invalid or expired token returns `400` with `data.reason: 'invalid'`.
 
-**Example:**
-```
-GET /api/nuxt-users/confirm-email?token=abc123def456&email=user@example.com
-```
+If you built your own confirmation page that only reads `status` and `message` from the query, update it: it now receives `token` and `email` and must post them with the password.
 
 ### Security Features
 
 - **Email verification required**: Prevents fake email registrations
 - **Inactive accounts**: New accounts remain inactive until email confirmation
+- **Confirmation needs the password**: Opening the link is not enough; the account is activated only with the password chosen at registration
 - **Secure tokens**: Confirmation tokens are hashed, single-use, and expire after 24 hours. They only confirm an email address and cannot be swapped with a password reset token
 - **Deactivation voids the link**: Deactivating or deleting a user cancels their outstanding confirmation and password reset links
 - **Password strength validation**: Enforces strong password requirements

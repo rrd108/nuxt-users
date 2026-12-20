@@ -6,7 +6,7 @@ import { createUsersTable, createPasswordResetTokensTable, createPersonalAccessT
 import { addActiveToUsers } from '../src/runtime/server/utils/add-active-to-users'
 import { createPasskeyTables } from '../src/runtime/server/utils/create-passkey-tables'
 import { resetPassword, sendPasswordResetLink } from '../src/runtime/server/services/password'
-import { confirmUserEmail, registerUser } from '../src/runtime/server/services/registration'
+import { confirmUserEmail, confirmRegistration, registerUser } from '../src/runtime/server/services/registration'
 
 // The mail adapter is replaced so the tests can read the links that would be emailed
 const sentMails: Array<{ to: string, text: string }> = []
@@ -100,6 +100,26 @@ describe('Email token flows', () => {
     await registerUser({ email: EMAIL, name: 'Email Flows', password: 'Password123!' }, testOptions, BASE_URL)
     return tokenFromLastMail(EMAIL)
   }
+
+  it('confirms a registration only with the password chosen at registration, and a wrong one keeps the link usable', async () => {
+    const isActive = async () => Boolean(((await db.sql`SELECT active FROM {${testOptions.tables.users}} WHERE email = ${EMAIL}`).rows![0] as { active: unknown }).active)
+    const token = await register()
+
+    expect(await confirmRegistration(token, EMAIL, 'not-the-password', testOptions)).toBe('wrong_password')
+    expect(await isActive()).toBe(false)
+
+    expect(await confirmRegistration(token, EMAIL, 'Password123!', testOptions)).toBe('confirmed')
+    expect(await isActive()).toBe(true)
+
+    // single use
+    expect(await confirmRegistration(token, EMAIL, 'Password123!', testOptions)).toBe('invalid')
+  })
+
+  it('answers an invalid token the same whatever the password', async () => {
+    await register()
+    expect(await confirmRegistration('0'.repeat(64), EMAIL, 'Password123!', testOptions)).toBe('invalid')
+    expect(await confirmRegistration('0'.repeat(64), EMAIL, 'wrong', testOptions)).toBe('invalid')
+  })
 
   it('records the address as verified on email confirmation and on a password reset', async () => {
     const verifiedAt = async () => ((await db.sql`SELECT email_verified_at FROM {${testOptions.tables.users}} WHERE email = ${EMAIL}`).rows![0] as { email_verified_at: unknown }).email_verified_at

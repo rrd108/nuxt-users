@@ -185,6 +185,11 @@ export default defineNuxtModule<RuntimeModuleOptions>({
       method: 'get',
       handler: resolver.resolve('./runtime/server/api/nuxt-users/confirm-email.get')
     })
+    addServerHandler({
+      route: `${base}/confirm-email`,
+      method: 'post',
+      handler: resolver.resolve('./runtime/server/api/nuxt-users/confirm-email.post')
+    })
 
     // Google OAuth
     addServerHandler({

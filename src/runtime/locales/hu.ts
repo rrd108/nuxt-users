@@ -108,6 +108,10 @@ const huBase: LocaleMessages = {
     loginButton: 'Tovább a bejelentkezéshez',
     backToLogin: 'Vissza a bejelentkezéshez',
     processing: 'Feldolgozás...',
+    passwordTitle: 'E-mail cím megerősítése',
+    passwordLabel: 'Jelszó',
+    confirmButton: 'Megerősítés és aktiválás',
+    wrongPassword: 'Hibás jelszó.'
   },
   logout: {
     linkText: 'Kijelentkezés',
@@ -201,7 +205,8 @@ const huInformalOverrides: LocaleMessages = {
   emailConfirmation: {
     processingMessage: 'Kérjük, várj, amíg feldolgozzuk az e-mail megerősítését.',
     successMessage: 'Az e-mail címed megerősítésre került és a fiókod aktív.',
-    errorMessage: 'A megerősítő link érvénytelen vagy lejárt. Kérjük, próbáld újra regisztrálni vagy lépj kapcsolatba az ügyfélszolgálattal.'
+    errorMessage: 'A megerősítő link érvénytelen vagy lejárt. Kérjük, próbáld újra regisztrálni vagy lépj kapcsolatba az ügyfélszolgálattal.',
+    passwordPrompt: 'A fiókod aktiválásához add meg a regisztrációkor választott jelszavadat.'
   },
   userForm: {
     customRolePlaceholder: 'Add meg az egyedi szerepkört'
@@ -246,7 +251,8 @@ const huFormalOverrides: LocaleMessages = {
   emailConfirmation: {
     processingMessage: 'Kérjük, várjon, amíg feldolgozzuk az e-mail megerősítését.',
     successMessage: 'Az e-mail címe megerősítésre került és a fiókja aktív.',
-    errorMessage: 'A megerősítő link érvénytelen vagy lejárt. Kérjük, próbáljon meg újra regisztrálni vagy lépjen kapcsolatba az ügyfélszolgálattal.'
+    errorMessage: 'A megerősítő link érvénytelen vagy lejárt. Kérjük, próbáljon meg újra regisztrálni vagy lépjen kapcsolatba az ügyfélszolgálattal.',
+    passwordPrompt: 'A fiókja aktiválásához adja meg a regisztrációkor választott jelszavát.'
   },
   userForm: {
     customRolePlaceholder: 'Adja meg az egyedi szerepkört'

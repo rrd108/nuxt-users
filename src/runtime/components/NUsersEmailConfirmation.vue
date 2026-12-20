@@ -1,17 +1,56 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useRoute } from '#app'
+import { computed, ref } from 'vue'
+import { useRoute, useRuntimeConfig } from '#app'
 import { useNuxtUsersLocale } from '../composables/useNuxtUsersLocale'
 
 const { t } = useNuxtUsersLocale()
+const { public: { nuxtUsers } } = useRuntimeConfig()
+const apiBasePath = (nuxtUsers as { apiBasePath?: string })?.apiBasePath || '/api/nuxt-users'
 
 // Get status and message from URL query parameters
 const route = useRoute()
 const status = computed(() => route.query.status as string)
 const message = computed(() => route.query.message as string)
+const token = computed(() => typeof route.query.token === 'string' ? route.query.token : '')
+const email = computed(() => typeof route.query.email === 'string' ? route.query.email : '')
 
-const isSuccess = computed(() => status.value === 'success')
-const isError = computed(() => status.value === 'error')
+// The link from the email brings the token: the user confirms with the password chosen at registration
+const confirmed = ref<'success' | 'error' | null>(null)
+const password = ref('')
+const passwordError = ref('')
+const submitting = ref(false)
+
+const showPasswordForm = computed(() => !confirmed.value && !status.value && Boolean(token.value && email.value))
+const isSuccess = computed(() => confirmed.value === 'success' || (!confirmed.value && status.value === 'success'))
+const isError = computed(() => confirmed.value === 'error' || (!confirmed.value && status.value === 'error'))
+const shownMessage = computed(() => confirmed.value ? '' : message.value)
+
+const confirm = async () => {
+  if (!password.value || submitting.value) {
+    return
+  }
+  submitting.value = true
+  passwordError.value = ''
+  try {
+    await $fetch(`${apiBasePath}/confirm-email`, {
+      method: 'POST',
+      body: { token: token.value, email: email.value, password: password.value }
+    })
+    confirmed.value = 'success'
+  }
+  catch (error: unknown) {
+    const reason = (error as { data?: { data?: { reason?: string } } })?.data?.data?.reason
+    if (reason === 'wrong_password') {
+      passwordError.value = t('emailConfirmation.wrongPassword')
+    }
+    else {
+      confirmed.value = 'error'
+    }
+  }
+  finally {
+    submitting.value = false
+  }
+}
 
 // Props for customization
 interface Props {
@@ -65,7 +104,7 @@ const _props = withDefaults(defineProps<Props>(), {
               {{ _props.successTitle || t('emailConfirmation.successTitle') }}
             </h1>
             <div class="n-users-success-message">
-              {{ message || _props.successMessage || t('emailConfirmation.successMessage') }}
+              {{ shownMessage || _props.successMessage || t('emailConfirmation.successMessage') }}
             </div>
           </slot>
         </div>
@@ -125,7 +164,7 @@ const _props = withDefaults(defineProps<Props>(), {
               {{ _props.errorTitle || t('emailConfirmation.errorTitle') }}
             </h1>
             <div class="n-users-error-message">
-              {{ message || _props.errorMessage || t('emailConfirmation.errorMessage') }}
+              {{ shownMessage || _props.errorMessage || t('emailConfirmation.errorMessage') }}
             </div>
           </slot>
         </div>
@@ -142,9 +181,56 @@ const _props = withDefaults(defineProps<Props>(), {
         </slot>
       </div>
 
+      <!-- Password step: the link from the email -->
+      <form
+        v-if="showPasswordForm"
+        class="n-users-confirmation-content"
+        method="post"
+        @submit.prevent="confirm"
+      >
+        <div class="n-users-section-header">
+          <h1 class="n-users-login-title">
+            {{ t('emailConfirmation.passwordTitle') }}
+          </h1>
+          <div class="n-users-form-help">
+            {{ t('emailConfirmation.passwordPrompt') }}
+          </div>
+        </div>
+        <div class="n-users-form-group">
+          <label
+            for="n-users-confirm-password"
+            class="n-users-form-label"
+          >{{ t('emailConfirmation.passwordLabel') }}</label>
+          <input
+            id="n-users-confirm-password"
+            v-model="password"
+            type="password"
+            name="password"
+            autocomplete="current-password"
+            class="n-users-form-input"
+            required
+          >
+          <div
+            v-if="passwordError"
+            class="n-users-error-message"
+          >
+            {{ passwordError }}
+          </div>
+        </div>
+        <div class="n-users-form-actions">
+          <button
+            type="submit"
+            class="n-users-btn n-users-btn-primary"
+            :disabled="submitting || !password"
+          >
+            {{ t('emailConfirmation.confirmButton') }}
+          </button>
+        </div>
+      </form>
+
       <!-- Loading/unknown state -->
       <div
-        v-if="!isError"
+        v-if="!isError && !isSuccess && !showPasswordForm"
         class="n-users-confirmation-content"
       >
         <slot name="loading-content">

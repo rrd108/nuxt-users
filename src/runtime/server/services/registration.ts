@@ -3,7 +3,7 @@ import bcrypt from 'bcrypt'
 import { findUserByEmail, useDb, USER_EMAIL_ALREADY_EXISTS_MESSAGE } from '../utils'
 import { escapeHtml } from '../utils/escape-html'
 import { isMailerConfigured, reportUndeliveredLink } from '../utils/mailer-configured'
-import { issueEmailToken, consumeEmailToken, EMAIL_TOKEN_TTL_HOURS } from '../utils/email-token'
+import { issueEmailToken, consumeEmailToken, checkEmailToken, EMAIL_TOKEN_TTL_HOURS } from '../utils/email-token'
 import { validatePassword, getPasswordValidationOptions } from 'nuxt-users/utils'
 import type { ModuleOptions, UserWithoutPassword } from 'nuxt-users/utils'
 
@@ -175,8 +175,41 @@ If you did not create an account, please ignore this email.`,
   }
 }
 
+export type RegistrationConfirmation = 'confirmed' | 'invalid' | 'wrong_password'
+
 /**
- * Confirms a user's email address and activates their account
+ * Confirms a registration with the link's token and the password chosen at registration.
+ * Asking for the password proves that whoever opens the mailbox is the person who registered,
+ * so someone who registered another person's address cannot have it confirmed by its owner
+ * (or by a mail scanner that opens links). A wrong password leaves the token usable.
+ */
+export const confirmRegistration = async (
+  token: string,
+  email: string,
+  password: string,
+  options: ModuleOptions
+): Promise<RegistrationConfirmation> => {
+  if (!await checkEmailToken(email, token, 'email_confirmation', options)) {
+    return 'invalid'
+  }
+
+  const db = await useDb(options)
+  const rows = (await db.sql`SELECT password FROM {${options.tables.users}} WHERE email = ${email}`).rows as Array<{ password: string }>
+  const stored = rows[0]
+  if (!stored) {
+    return 'invalid'
+  }
+  if (!await bcrypt.compare(password, stored.password)) {
+    console.log(`[Nuxt Users] Wrong password on email confirmation for: ${email}`)
+    return 'wrong_password'
+  }
+
+  return await confirmUserEmail(token, email, options) ? 'confirmed' : 'invalid'
+}
+
+/**
+ * Confirms a user's email address and activates their account, from the token alone.
+ * The endpoints use confirmRegistration, which also asks for the password.
  */
 export const confirmUserEmail = async (
   token: string,

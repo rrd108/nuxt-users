@@ -123,7 +123,12 @@ export const en: LocaleMessages = {
     processing: 'Processing...',
     processingMessage: 'Please wait while we process your email confirmation.',
     successMessage: 'Your email has been confirmed and your account is now active.',
-    errorMessage: 'The confirmation link is invalid or has expired. Please try registering again or contact support.'
+    errorMessage: 'The confirmation link is invalid or has expired. Please try registering again or contact support.',
+    passwordTitle: 'Confirm your email',
+    passwordPrompt: 'Enter the password you chose when you registered to activate your account.',
+    passwordLabel: 'Password',
+    confirmButton: 'Confirm and activate',
+    wrongPassword: 'The password is incorrect.'
   },
   logout: {
     linkText: 'Logout',

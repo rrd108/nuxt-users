@@ -51,28 +51,32 @@ Register a new user account with email confirmation.
 
 **Endpoint:** `GET /api/nuxt-users/confirm-email`
 
-Confirm user's email address and activate their account.
+The link in the registration email. It confirms nothing: it redirects to `emailConfirmationUrl` with the `token` and `email` in the query (or with `status=error` when one is missing), where the user enters their password.
 
-**Query Parameters:**
-- `token` (required): Email confirmation token from the registration email
-- `email` (required): User's email address
+**Endpoint:** `POST /api/nuxt-users/confirm-email`
 
-**Example URL:**
-```
-GET /api/nuxt-users/confirm-email?token=abc123def456&email=user@example.com
+Confirm the user's email address and activate their account.
+
+**Request Body:**
+```json
+{
+  "token": "abc123def456",
+  "email": "user@example.com",
+  "password": "the password chosen at registration"
+}
 ```
 
 **Response:**
 ```json
 {
-  "success": true,
-  "message": "Email confirmed successfully! Your account is now active. You can now log in."
+  "message": "Email confirmed successfully"
 }
 ```
 
 **Error Responses:**
-- `400 Bad Request`: Missing token or email parameter
-- `400 Bad Request`: Invalid or expired confirmation token
+- `400 Bad Request`: Missing token, email or password
+- `400 Bad Request` with `data.reason: 'wrong_password'`: The password is not the one chosen at registration; the link stays usable
+- `400 Bad Request` with `data.reason: 'invalid'`: Invalid, expired or already used confirmation token
 
 **Notes:**
 - Token expires after 24 hours
@@ -147,7 +151,7 @@ The following endpoints are **public** and do **not require authentication**:
 - `POST /api/nuxt-users/password/forgot` - Request password reset
 - `POST /api/nuxt-users/password/reset` - Reset password
 - `POST /api/nuxt-users/register` - Register (if `/register` is whitelisted)
-- `GET /api/nuxt-users/confirm-email` - Email confirmation (if `/register` is whitelisted)
+- `GET` and `POST /api/nuxt-users/confirm-email` - Email confirmation (if `/register` is whitelisted)
 
 All other endpoints require authentication and proper authorization based on user roles.
 

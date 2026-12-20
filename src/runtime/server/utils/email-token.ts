@@ -102,6 +102,19 @@ const findLegacyToken = async (email: string, token: string, purpose: EmailToken
   return undefined
 }
 
+/** Whether a token is valid (issued for this email and purpose, not expired) without using it up */
+export const checkEmailToken = async (email: string, token: string, purpose: EmailTokenPurpose, options: ModuleOptions): Promise<boolean> => {
+  const db = await useDb(options)
+  const table = options.tables.passwordResetTokens
+
+  const result = await db.sql`
+    SELECT id, token, purpose, created_at, CURRENT_TIMESTAMP AS db_now FROM {${table}}
+    WHERE email = ${email} AND purpose = ${purpose} AND token = ${hashToken(token)}
+  ` as { rows: EmailTokenRow[] }
+  const row = result.rows[0] ?? await findLegacyToken(email, token, purpose, options)
+  return Boolean(row) && !isTokenExpired(row!.created_at, row!.db_now, EMAIL_TOKEN_TTL_HOURS[purpose])
+}
+
 /**
  * Uses up a token. Returns true only if it was issued for this email and purpose, has not expired,
  * and was not used before. Of two concurrent attempts with the same token, at most one succeeds.

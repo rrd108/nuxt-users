@@ -94,24 +94,25 @@ describe('API: Registration', async () => {
     expect(response.user.role).toBe('user')
   })
 
-  it('should handle email confirmation with invalid token', async () => {
-    // Test that the endpoint redirects for invalid tokens
+  it('only leads to the password step on GET, and refuses an invalid token on POST', async () => {
     const uniqueEmail = `test-${Date.now()}-${Math.random().toString(36).substr(2, 9)}@example.com`
 
-    // The API should redirect - in test environment this follows the redirect
-    // and we get the final confirmation page HTML
-    const response = await $fetch('/api/nuxt-users/confirm-email', {
-      query: {
-        token: 'invalid-token',
-        email: uniqueEmail
-      }
+    // Opening the link confirms nothing: it ends on the confirmation page
+    const page = await $fetch('/api/nuxt-users/confirm-email', {
+      query: { token: 'invalid-token', email: uniqueEmail }
     })
+    expect(typeof page).toBe('string')
+    expect(page).toContain('html')
 
-    // Should get HTML page that contains the error message
-    expect(typeof response).toBe('string')
-    expect(response).toContain('html') // It's an HTML response
-    // The error message will be in the URL or page content
-    expect(response).toMatch(/Invalid.*expired.*confirmation.*token/i)
+    // Confirming needs a POST with the token and the password
+    await expect($fetch('/api/nuxt-users/confirm-email', {
+      method: 'POST',
+      body: { token: 'invalid-token', email: uniqueEmail, password: 'whatever123' }
+    })).rejects.toMatchObject({ statusCode: 400 })
+    await expect($fetch('/api/nuxt-users/confirm-email', {
+      method: 'POST',
+      body: { token: 'invalid-token', email: uniqueEmail }
+    })).rejects.toMatchObject({ statusCode: 400 })
   })
 
   it('should handle email confirmation with missing parameters', async () => {

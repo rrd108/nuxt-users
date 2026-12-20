@@ -404,7 +404,7 @@ const handleSubmit = (formData) => {
 
 ### NUsersEmailConfirmation
 
-A user-friendly email confirmation page that displays success or error states based on URL parameters. This component is designed to be used on a dedicated confirmation page that users are redirected to after clicking email confirmation links.
+A user-friendly email confirmation page. Use it on your `emailConfirmationUrl` page: the link in the registration email leads there with a `token` and `email`, and the component asks for the password chosen at registration, then confirms the account and shows the success or error state.
 
 #### Basic Usage
 
