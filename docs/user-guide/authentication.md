@@ -476,6 +476,7 @@ The authentication system includes several security features:
 - **Automatic expiration**: Tokens expire based on your configuration (default: 24 hours)
 - **Expired token cleanup**: Automatic cleanup of expired tokens
 - **Token revocation**: Ability to revoke all tokens for a user
+- **Private SSR pages**: A server-rendered page that loads the signed-in user is sent with `Cache-Control: private, no-store`, because its payload holds the user's record. If a CDN or proxy caches your HTML, make sure it honours this header or bypasses the cache for requests with the `auth_token` cookie
 
 ### Rate Limiting (Recommended)
 

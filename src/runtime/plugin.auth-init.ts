@@ -1,4 +1,5 @@
-import { defineNuxtPlugin } from '#app'
+import { defineNuxtPlugin, useRequestEvent } from '#app'
+import { setResponseHeader } from 'h3'
 import { useAuthentication } from './composables/useAuthentication'
 
 /**
@@ -17,7 +18,12 @@ export default defineNuxtPlugin(async () => {
     try {
       // Use fetchUser with SSR mode to read cookies and initialize user state
       // This runs during SSR and ensures user state is available on client hydration
-      await fetchUser(true) // useSSR = true
+      const user = await fetchUser(true) // useSSR = true
+      // The page payload now holds this user's record: no shared cache (CDN, proxy) may store it
+      const event = useRequestEvent()
+      if (user && event) {
+        setResponseHeader(event, 'Cache-Control', 'private, no-store')
+      }
     }
     catch {
       // Silently fail - user is not authenticated or endpoint doesn't exist
