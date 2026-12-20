@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import type { Database } from 'db0'
-import { getConnector, checkTableExists, createUsersTable, hasAnyUsers } from '../src/runtime/server/utils'
+import { getConnector, checkTableExists, createUsersTable, hasAnyUsers, useDb } from '../src/runtime/server/utils'
 import { cleanupTestSetup, createTestSetup } from './test-setup'
 import type { DatabaseType, DatabaseConfig, ModuleOptions } from '../src/types'
 
@@ -128,6 +128,25 @@ describe('Utils: DB', () => {
 
       const hasUsers = await hasAnyUsers(testOptions)
       expect(hasUsers).toBe(true)
+    })
+
+    it('throws instead of reporting no users when the count query fails', async () => {
+      await createUsersTable(testOptions)
+      const sharedDb = await useDb(testOptions)
+      const realSql = sharedDb.sql.bind(sharedDb)
+      const spy = vi.spyOn(sharedDb, 'sql').mockImplementation(((strings: TemplateStringsArray, ...values: unknown[]) => {
+        if (strings.join('').includes('COUNT(*)')) {
+          return Promise.reject(new Error('connection lost'))
+        }
+        return realSql(strings, ...values)
+      }) as typeof sharedDb.sql)
+
+      try {
+        await expect(hasAnyUsers(testOptions)).rejects.toThrow('connection lost')
+      }
+      finally {
+        spy.mockRestore()
+      }
     })
 
     it('should handle table not existing gracefully', async () => {

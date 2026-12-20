@@ -1,4 +1,5 @@
 import { useDb } from './db'
+import { tableExists } from './schema'
 import bcrypt from 'bcrypt'
 import { deletePasskeysForUser } from './passkey'
 import { revokeEmailTokens } from './email-token'
@@ -273,18 +274,19 @@ interface CountResult {
   rows: Array<{ count: number }>
 }
 
+/**
+ * Whether the users table holds any user. A missing table means no users; a database error is thrown,
+ * not read as "no users", because callers may gate a first-run setup on this answer.
+ */
 export const hasAnyUsers = async (options: ModuleOptions) => {
-  try {
-    const db = await useDb(options)
-
-    const users = await db.sql`SELECT COUNT(*) as count FROM {${options.tables.users}}` as CountResult
-    const firstRow = users.rows?.[0]
-    return firstRow ? firstRow.count > 0 : false
-  }
-  catch {
-    // If the table doesn't exist or connection fails, there are no users
+  if (!await tableExists(options, options.tables.users)) {
     return false
   }
+
+  const db = await useDb(options)
+  const users = await db.sql`SELECT COUNT(*) as count FROM {${options.tables.users}}` as CountResult
+  const firstRow = users.rows?.[0]
+  return firstRow ? Number(firstRow.count) > 0 : false
 }
 
 /**
