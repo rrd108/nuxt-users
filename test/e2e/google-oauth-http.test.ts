@@ -105,6 +105,8 @@ describe('Google OAuth HTTP Callback Handler', () => {
       email: 'test@example.com',
       active: true
     })
+    // The session token insert, then the re-read of the user row (still active)
+    mockSql.mockResolvedValue({ rows: [{ active: true }] })
   })
 
   it('should redirect to success URL with oauth_success flag on successful login', async () => {
@@ -118,7 +120,7 @@ describe('Google OAuth HTTP Callback Handler', () => {
     expect(mockCreateGoogleOAuth2Client).toHaveBeenCalled()
     expect(mockGetGoogleUserFromCode).toHaveBeenCalledWith(expect.anything(), 'valid-code')
     expect(mockFindOrCreateGoogleUser).toHaveBeenCalled()
-    expect(mockSql).toHaveBeenCalledTimes(1)
+    expect(mockSql).toHaveBeenCalledTimes(2)
 
     // Cookie check
     expect(mockSetCookie).toHaveBeenCalledWith(
