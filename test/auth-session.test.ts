@@ -6,7 +6,7 @@ import type { H3Event } from 'h3'
 import type { Database } from 'db0'
 import type { DatabaseType, DatabaseConfig, ModuleOptions, UserWithoutPassword } from '../src/types'
 import { cleanupTestSetup, createTestSetup } from './test-setup'
-import { createUsersTable, createPersonalAccessTokensTable, createUser } from '../src/runtime/server/utils'
+import { createUsersTable, createPersonalAccessTokensTable, createUser, updateUserPassword } from '../src/runtime/server/utils'
 import { addActiveToUsers } from '../src/runtime/server/utils/add-active-to-users'
 import {
   startSession,
@@ -92,6 +92,26 @@ describe('Auth session module', () => {
     const event = makeEvent()
 
     await expect(startSession(event, { ...user, active: false }, 'password', testOptions)).rejects.toMatchObject({ statusCode: 403 })
+    expect(await tokenRows()).toHaveLength(0)
+    expect(setCookieHeader(event)).toBe('')
+  })
+
+  it('drops the new session when the user was deactivated while the login was running', async () => {
+    // The login read the user while active; the deactivation lands before its token is stored
+    await db.sql`UPDATE {${testOptions.tables.users}} SET active = FALSE WHERE id = ${user.id}`
+    const event = makeEvent()
+
+    await expect(startSession(event, user, 'password', testOptions)).rejects.toMatchObject({ statusCode: 403 })
+    expect(await tokenRows()).toHaveLength(0)
+    expect(setCookieHeader(event)).toBe('')
+  })
+
+  it('drops the new session when the password changed while the login was running', async () => {
+    const row = (await db.sql`SELECT password FROM {${testOptions.tables.users}} WHERE id = ${user.id}`).rows![0] as { password: string }
+    await updateUserPassword(user.email, 'a-new-password-123', testOptions)
+    const event = makeEvent()
+
+    await expect(startSession(event, { ...user, password: row.password }, 'password', testOptions)).rejects.toMatchObject({ statusCode: 401 })
     expect(await tokenRows()).toHaveLength(0)
     expect(setCookieHeader(event)).toBe('')
   })

@@ -182,18 +182,19 @@ export const updateUser = async (id: number, userData: Partial<User>, options: M
     })
   }
 
-  // If the user is being deactivated, revoke their sessions and email tokens:
-  // an old confirmation link must not reactivate them
-  if (userData.active === false) {
+  for (const field of fieldsToUpdate) {
+    await db.sql`UPDATE {${usersTable}} SET {${field}} = ${userData[field]} WHERE id = ${id}`
+  }
+
+  // If the user is being deactivated, revoke their sessions and email tokens: an old confirmation link
+  // must not reactivate them. This runs after the update, so a login that stores its token in between
+  // is either revoked here or sees the inactive row (startSession)
+  if (userData.active === false || (userData.active as unknown) === 0) {
     await revokeUserTokens(id, options)
     const current = await findUserById(id, options)
     if (current) {
       await revokeEmailTokens(current.email, options)
     }
-  }
-
-  for (const field of fieldsToUpdate) {
-    await db.sql`UPDATE {${usersTable}} SET {${field}} = ${userData[field]} WHERE id = ${id}`
   }
   await db.sql`UPDATE {${usersTable}} SET updated_at = CURRENT_TIMESTAMP WHERE id = ${id}`
 
@@ -224,13 +225,13 @@ export const deleteUser = async (id: number, options: ModuleOptions): Promise<vo
     throw new Error('User not found.')
   }
 
-  // Always revoke the user's sessions and email tokens first
-  await revokeUserTokens(id, options)
-  await revokeEmailTokens(existing.email, options)
-
+  // Change the user row first, then revoke the sessions and email tokens: a login that stores its token
+  // in between is either revoked here or sees the changed row (startSession)
   if (options.hardDelete) {
     // Hard delete - permanently remove from database
     await db.sql`DELETE FROM {${usersTable}} WHERE id = ${id}`
+    await revokeUserTokens(id, options)
+    await revokeEmailTokens(existing.email, options)
     // A failure here must not block the delete, but is logged: it would leave orphaned passkeys behind
     await deletePasskeysForUser(options, id).catch((error) => {
       console.warn(`[Nuxt Users] Could not delete the passkeys of user ${id}:`, error)
@@ -240,6 +241,8 @@ export const deleteUser = async (id: number, options: ModuleOptions): Promise<vo
 
   // Soft delete - set active to false
   await db.sql`UPDATE {${usersTable}} SET active = false, updated_at = CURRENT_TIMESTAMP WHERE id = ${id}`
+  await revokeUserTokens(id, options)
+  await revokeEmailTokens(existing.email, options)
 }
 
 /**

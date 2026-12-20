@@ -84,7 +84,7 @@ const insertSessionToken = async (userId: number, tokenName: string, minutes: nu
  */
 export const startSession = async (
   event: H3Event,
-  user: Pick<User, 'id' | 'active'>,
+  user: Pick<User, 'id' | 'active'> & { password?: string },
   loginMethod: LoginMethod,
   options: ModuleOptions,
   rememberMe = false
@@ -94,6 +94,19 @@ export const startSession = async (
   }
 
   const token = await insertSessionToken(user.id, TOKEN_NAMES[loginMethod], sessionLifetimeMinutes(options, rememberMe), options)
+
+  // The user row was read before the (slow) credential check. A deactivation or password change that
+  // landed meanwhile revoked the sessions it could see, but not this one: check the row again now that
+  // the token is stored, so any later revocation also covers it
+  const db = await useDb(options)
+  const current = (await db.sql`SELECT active, password FROM {${options.tables.users}} WHERE id = ${user.id}` as { rows: Array<{ active: boolean | number, password: string }> }).rows[0]
+  const passwordChanged = user.password !== undefined && current?.password !== user.password
+  if (!current || !current.active || passwordChanged) {
+    await db.sql`DELETE FROM {${options.tables.personalAccessTokens}} WHERE token = ${token}`
+    throw passwordChanged && current?.active
+      ? createError({ statusCode: 401, statusMessage: 'Invalid email or password' })
+      : createError({ statusCode: 403, statusMessage: INACTIVE_USER_MESSAGE })
+  }
 
   // remember me gets a long-lived cookie, a regular login a browser-session cookie
   setCookie(event, SESSION_COOKIE, token, cookieOptions(rememberMe ? rememberMeDays(options) * 24 * 60 * 60 : undefined))
