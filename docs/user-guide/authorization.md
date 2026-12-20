@@ -53,7 +53,8 @@ export default defineNuxtConfig({
         admin: ['*'], // Admin can access everything
         user: ['/profile', '/settings', '/api/nuxt-users/me'],
         manager: [
-          // Manager can only GET and PATCH users, but not DELETE them
+          // Manager can GET and PATCH every user, but not DELETE them.
+          // This covers all users, whatever the id: grant the module's user API only to roles that manage users
           { path: '/api/nuxt-users/*', methods: ['GET', 'PATCH'] },
           '/manager-dashboard' // They can access their dashboard normally
         ]
@@ -135,7 +136,8 @@ nuxtUsers: {
     permissions: {
       admin: ['*'],
       manager: ['/admin/*', '/api/admin/*', '/reports/*'],
-      customer: ['/profile', '/orders', '/api/nuxt-users/*'],
+      // No '/api/nuxt-users/*' here: that would let customers read every user. /me needs no entry
+      customer: ['/profile', '/orders'],
       vendor: ['/vendor/*', '/api/vendor/*', '/products/manage']
     }
   }

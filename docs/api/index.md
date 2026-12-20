@@ -195,7 +195,7 @@ Create a new user.
 
 **Endpoint:** `GET /api/nuxt-users/:id`
 
-Get a user by ID. Users can only access their own profile unless they have admin permissions.
+Get a user by ID. There is no ownership check: every role whose `auth.permissions` covers this path and method can read any user, so grant it only to roles that manage users. A user reads their own profile with `GET /api/nuxt-users/me`, which every signed-in user may call.
 
 **Request:** No request body required
 
@@ -441,8 +441,8 @@ For protected endpoints, authentication is handled automatically through cookies
 
 The API uses role-based access control:
 
-- **Admin users** (`role: "admin"`) can access all user management endpoints
-- **Regular users** can only access their own profile via `GET /api/nuxt-users/:id`
+- **Access is decided by path and method only.** A role whose `auth.permissions` covers `/api/nuxt-users/:id` can read, change or delete any user with that method, whatever the id. The handlers do not compare the id with the signed-in user, so grant these paths only to roles that manage users.
+- **Every signed-in user** can call `GET` and `PATCH /api/nuxt-users/me`, `PATCH /api/nuxt-users/password` and their own passkey endpoints, without any permission entry. Use these for a user's own account.
 - **All users** must be authenticated to access any protected endpoint
 
 For more details on configuring authorization, see the [Authorization Guide](/user-guide/authorization).

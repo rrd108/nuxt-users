@@ -160,7 +160,7 @@ export default defineNuxtConfig({
         // Admin - most access except system settings
         'admin': [
           '/admin/*',
-          '/api/nuxt-users/*', // the module's user management API
+          '/api/nuxt-users/*', // the module's user management API: every user, whatever the id
           '/api/users/*',
           '/api/content/*',
           '/api/analytics/*',
