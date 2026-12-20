@@ -2,8 +2,10 @@
 set -euo pipefail
 
 # Configuration
-SERVER_HOST="x_balarama"
+SERVER_HOST="nuxtusers_balarama"
 REMOTE_DOCS_PATH="/var/www/nuxt-users.webmania.cc/web/"
+# The deploy user can write only inside its own site folders: keep backups in private/, which is not served
+REMOTE_BACKUP_PATH="/var/www/nuxt-users.webmania.cc/private"
 LOCAL_BUILD_PATH="docs/.vitepress/dist"
 
 # Colors for output
@@ -26,7 +28,7 @@ echo -e "${YELLOW}📤 Preparing $SERVER_HOST...${NC}"
 ssh "$SERVER_HOST" bash -euo pipefail << EOF
     if [ -d "$REMOTE_DOCS_PATH" ]; then
         echo "📋 Creating backup of current documentation..."
-        cp -r "$REMOTE_DOCS_PATH" "${REMOTE_DOCS_PATH%/}-backup-\$(date +%Y%m%d-%H%M%S)"
+        cp -r "$REMOTE_DOCS_PATH" "$REMOTE_BACKUP_PATH/docs-backup-\$(date +%Y%m%d-%H%M%S)"
     fi
     mkdir -p "$REMOTE_DOCS_PATH"
     rm -rf "${REMOTE_DOCS_PATH:?}"/*
