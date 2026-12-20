@@ -22,6 +22,10 @@ vi.mock('../../src/runtime/server/utils/user', () => ({
   USER_EMAIL_ALREADY_EXISTS_MESSAGE: 'A user with this email already exists'
 }))
 
+vi.mock('../../src/runtime/server/services/email-change', () => ({
+  notifyEmailChanged: vi.fn()
+}))
+
 // Import the api endpoints after mocking
 const userCreateApiEndpoint = await import('../../src/runtime/server/api/nuxt-users/index.post')
 const userReadApiEndpoint = await import('../../src/runtime/server/api/nuxt-users/[id].get')
@@ -172,6 +176,18 @@ describe('User API Routes', () => {
       expect(mockReadBody).toHaveBeenCalledWith(mockEvent)
       expect(mockUpdateUser).toHaveBeenCalledWith(2, updates, testOptions)
       expect(response.user.name).toBe('Updated Name')
+    })
+
+    it('notifies the previous address when an admin changes the email', async () => {
+      const { notifyEmailChanged } = await import('../../src/runtime/server/services/email-change')
+      const { findUserById } = await import('../../src/runtime/server/utils/user')
+      vi.mocked(findUserById).mockResolvedValue({ ...regularUser, email: 'old@example.com' } as never)
+      mockReadBody.mockResolvedValue({ email: 'new@example.com' })
+      mockUpdateUser.mockResolvedValue({ ...regularUser, email: 'new@example.com' })
+
+      await userUpdateApiEndpoint.default(mockEvent)
+
+      expect(notifyEmailChanged).toHaveBeenCalledWith('old@example.com', 'new@example.com', testOptions)
     })
 
     it('should return 400 for invalid user ID', async () => {

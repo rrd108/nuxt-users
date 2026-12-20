@@ -16,8 +16,16 @@ vi.mock('#imports', () => ({
 }))
 
 vi.mock('../../src/runtime/server/utils', () => ({
-  updateUser: vi.fn()
+  updateUser: vi.fn(),
+  findUserById: vi.fn()
 }))
+
+vi.mock('../../src/runtime/server/services/email-change', () => ({
+  notifyEmailChanged: vi.fn()
+}))
+
+const bcrypt = (await import('bcrypt')).default
+const storedHash = await bcrypt.hash('right-password', 4)
 
 const meUpdateApiEndpoint = await import('../../src/runtime/server/api/nuxt-users/me.patch')
 
@@ -52,6 +60,51 @@ describe('PATCH /api/nuxt-users/me', () => {
     await meUpdateApiEndpoint.default(event)
 
     expect(mockUpdateUser).toHaveBeenCalledWith(7, { name: 'X' }, defaultOptions)
+  })
+
+  describe('changing the email address', () => {
+    beforeEach(async () => {
+      const utils = await import('../../src/runtime/server/utils')
+      vi.mocked(utils.findUserById).mockResolvedValue({ ...user, password: storedHash } as never)
+    })
+
+    it('needs the current password', async () => {
+      mockReadBody.mockResolvedValue({ email: 'new@example.com' })
+      const event = { context: { nuxtUsers: { user } } } as unknown as H3Event
+
+      await expect(meUpdateApiEndpoint.default(event)).rejects.toMatchObject({ statusCode: 400 })
+      expect(mockUpdateUser).not.toHaveBeenCalled()
+    })
+
+    it('refuses a wrong current password', async () => {
+      mockReadBody.mockResolvedValue({ email: 'new@example.com', currentPassword: 'wrong' })
+      const event = { context: { nuxtUsers: { user } } } as unknown as H3Event
+
+      await expect(meUpdateApiEndpoint.default(event)).rejects.toMatchObject({ statusCode: 400, statusMessage: 'Current password is incorrect' })
+      expect(mockUpdateUser).not.toHaveBeenCalled()
+    })
+
+    it('changes it with the right password, never passes the password on, and notifies the previous address', async () => {
+      const { notifyEmailChanged } = await import('../../src/runtime/server/services/email-change')
+      mockReadBody.mockResolvedValue({ email: 'new@example.com', currentPassword: 'right-password' })
+      const event = { context: { nuxtUsers: { user } } } as unknown as H3Event
+
+      await meUpdateApiEndpoint.default(event)
+
+      expect(mockUpdateUser).toHaveBeenCalledWith(7, { email: 'new@example.com' }, defaultOptions)
+      expect(notifyEmailChanged).toHaveBeenCalledWith('me@example.com', 'new@example.com', defaultOptions)
+    })
+
+    it('needs no password when the email stays the same', async () => {
+      const { notifyEmailChanged } = await import('../../src/runtime/server/services/email-change')
+      mockReadBody.mockResolvedValue({ email: 'me@example.com', name: 'Y' })
+      const event = { context: { nuxtUsers: { user } } } as unknown as H3Event
+
+      await meUpdateApiEndpoint.default(event)
+
+      expect(mockUpdateUser).toHaveBeenCalled()
+      expect(notifyEmailChanged).not.toHaveBeenCalled()
+    })
   })
 
   it('returns 401 without an authenticated user', async () => {

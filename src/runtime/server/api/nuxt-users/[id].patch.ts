@@ -1,7 +1,8 @@
 import { createError, defineEventHandler, readBody } from 'h3'
 import type { ModuleOptions, UserWithoutPassword } from 'nuxt-users/utils'
 import { useRuntimeConfig } from '#imports'
-import { updateUser } from '../../utils'
+import { updateUser, findUserById } from '../../utils'
+import { notifyEmailChanged } from '../../services/email-change'
 
 export default defineEventHandler(async (event) => {
   const { nuxtUsers } = useRuntimeConfig()
@@ -33,8 +34,12 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    // Update the user
+    // Update the user, and tell the previous address when the email changed
+    const previousEmail = body.email !== undefined ? (await findUserById(userId, options))?.email : undefined
     const updatedUser = await updateUser(userId, body, options)
+    if (previousEmail && updatedUser.email !== previousEmail) {
+      await notifyEmailChanged(previousEmail, updatedUser.email, options)
+    }
 
     return { user: updatedUser }
   }

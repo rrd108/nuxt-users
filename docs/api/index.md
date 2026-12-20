@@ -323,18 +323,21 @@ Update the current user's profile information (e.g., name, email).
 ```json
 {
   "name": "Johnathan Doe",
-  "email": "john.doe@new-email.com"
+  "email": "john.doe@new-email.com",
+  "currentPassword": "the-current-password"
 }
 ```
 
 **Notes:**
-- Users cannot change their own `role` using this endpoint.
+- Users cannot change their own `role` or `active` status using this endpoint.
+- Changing the email address needs the user's `currentPassword`; other fields do not. The previous address gets a notice that the email was changed (when a mailer is configured), and the new address is not verified until the user confirms it with a password reset link, so Google login does not link to the account until then.
+- When an admin changes a user's email through `PATCH /api/nuxt-users/:id`, the previous address gets the same notice.
 
 **Response:**
 Returns the updated user object.
 
 **Error Responses:**
-- `400 Bad Request`: Invalid data, such as an email that is already taken.
+- `400 Bad Request`: Invalid data, such as an email that is already taken, a missing `currentPassword` for an email change, or `Current password is incorrect`.
 - `401 Unauthorized`: No authentication token or invalid token
 
 ### Update Password
