@@ -8,7 +8,8 @@ export default defineEventHandler(async (event) => {
   const body = await readBody(event)
   const { email, password, rememberMe } = body
 
-  if (!email || !password) {
+  // Only strings: a number, array or object compares differently in SQL (MySQL coerces text to numbers)
+  if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
     throw createError({
       statusCode: 400,
       statusMessage: 'Email and password are required',

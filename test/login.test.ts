@@ -162,4 +162,11 @@ describe('Login API Route', async () => {
       expect(fetchError.response._data.statusMessage).toBe('Email and password are required')
     }
   })
+
+  it('should return 400 when email or password is not a string', async () => {
+    for (const body of [{ email: [0], password: 'Gauranga-108' }, { email: 0, password: 'x' }, { email: { a: 1 }, password: 'x' }, { email: 'rrd@webmania.cc', password: ['Gauranga-108'] }]) {
+      const error = await $fetch('/api/nuxt-users/session', { method: 'POST', body }).catch((e: unknown) => e) as { response?: { status: number } }
+      expect(error.response?.status).toBe(400)
+    }
+  })
 })
