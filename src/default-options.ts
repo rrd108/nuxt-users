@@ -37,6 +37,7 @@ export const defaultOptions: ModuleOptions = {
   emailConfirmationUrl: '/email-confirmation',
   auth: {
     whitelist: [],
+    protectedServerPrefixes: [],
     tokenExpiration: 24 * 60,
     rememberMeExpiration: 30,
     permissions: {},

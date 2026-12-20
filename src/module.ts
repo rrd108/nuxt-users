@@ -46,6 +46,7 @@ export default defineNuxtModule<RuntimeModuleOptions>({
         rememberMeExpiration: runtimeConfigOptions.auth.rememberMeExpiration,
         permissions: runtimeConfigOptions.auth.permissions,
         allowCustomRoles: runtimeConfigOptions.auth.allowCustomRoles,
+        protectedServerPrefixes: runtimeConfigOptions.auth.protectedServerPrefixes || [],
         ...(runtimeConfigOptions.auth.google && { google: runtimeConfigOptions.auth.google }),
         ...(runtimeConfigOptions.auth.passkey && { passkey: runtimeConfigOptions.auth.passkey }),
         whitelist: computeAuthWhitelist({
@@ -75,7 +76,8 @@ export default defineNuxtModule<RuntimeModuleOptions>({
           passkey: Boolean(runtimeConfigOptions.auth?.passkey)
         }),
         permissions: runtimeConfigOptions.auth?.permissions || defaultOptions.auth.permissions,
-        allowCustomRoles: runtimeConfigOptions.auth.allowCustomRoles
+        allowCustomRoles: runtimeConfigOptions.auth.allowCustomRoles,
+        protectedServerPrefixes: runtimeConfigOptions.auth.protectedServerPrefixes || []
       },
       apiBasePath: runtimeConfigOptions.apiBasePath || defaultOptions.apiBasePath
     } as unknown as typeof nuxt.options.runtimeConfig.public.nuxtUsers

@@ -164,6 +164,8 @@ nuxtUsers: {
 - **Default Deny**: By default, `permissions` is an empty object `{}`, meaning no routes are accessible
 - **Explicit Allow**: You must explicitly define permissions to grant access
 - **Secure by Default**: New routes are automatically protected until explicitly permitted
+- **Server routes outside `/api`**: The server middleware rejects requests (401 without a session, 403 without permission) only for `/api/**`, the module's `apiBasePath`, and the prefixes in `auth.protectedServerPrefixes`. Every other path is treated as a page and left to the client route guard, so a `server/routes` handler that serves private data must sit under one of those prefixes, for example `protectedServerPrefixes: ['/exports', '/feeds']`. Never list page paths there: an SSR page under a protected prefix gets a 401 instead of a redirect to the login page
+- **Static files**: A `GET` or `HEAD` request to a path with a dot or a leading `/_` (outside the protected paths above) is treated as a static file or Nuxt internal and needs no session
 
 ### Wildcard Support
 - `*` - Matches any path (full access)
@@ -240,7 +242,7 @@ The command checks routes in the same order as the server authorization middlewa
 Where the routes come from:
 
 - **Pages**: files in the `pages/` directory of your app and its layers. Dynamic segments are shown as `:id` (`[id].vue`), `:id?` (`[[id]].vue`) and `:slug*` (`[...slug].vue`), and are matched against your patterns as written, so `/users/*` covers `/users/:id` but `/users/1` does not.
-- **Endpoints**: the nuxt-users API, handlers registered by other modules or `nitro.handlers`, and the files in `server/api/` and `server/routes/`.
+- **Endpoints**: the nuxt-users API, handlers registered by other modules or `nitro.handlers`, and the files in `server/api/` and `server/routes/`. A `server/routes` handler outside `/api` is enforced on the server only when it is under `auth.protectedServerPrefixes` (see Security Features).
 
 Pages added only at runtime or through the `pages:extend` hook are not listed.
 

@@ -653,6 +653,14 @@ describe('Auth Server Middleware', () => {
       expect(handleUnauthenticatedRequest).toHaveBeenCalledWith(event, true, false)
     })
 
+    it('rejects server routes under auth.protectedServerPrefixes like API routes, dot or not', async () => {
+      mockUseRuntimeConfig.mockReturnValue({ nuxtUsers: { ...mockOptions, auth: { ...mockOptions.auth, protectedServerPrefixes: ['/exports'] } } })
+      mockGetCookie.mockReturnValue(undefined)
+
+      await expect(serverAuthMiddleware.default({ path: '/exports/report', method: 'GET' } as H3Event)).rejects.toThrow('Unauthorized')
+      await expect(serverAuthMiddleware.default({ path: '/exports/5.', method: 'GET' } as H3Event)).rejects.toThrow('Unauthorized')
+    })
+
     it('should require authentication for API paths with a dot in the pathname', async () => {
       const event = { path: '/api/admin/files/report.pdf', method: 'GET' } as H3Event
       mockGetCookie.mockReturnValue(undefined)

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isApiPath, resolveAccess, type RouteAccessConfig } from '../../src/runtime/utils/route-access'
+import { isApiPath, isProtectedServerPath, resolveAccess, type RouteAccessConfig } from '../../src/runtime/utils/route-access'
 
 const config: RouteAccessConfig = {
   apiBasePath: '/api/nuxt-users',
@@ -106,10 +106,37 @@ describe('resolveAccess', () => {
     expect(resolveAccess('/api/nuxt-users/session', 'POST', custom).level).toBe('protected')
   })
 
+  it('applies the static-file shortcut to GET and HEAD only', () => {
+    expect(resolveAccess('/files/a.txt', 'POST', config).allowed).toBe(false)
+    expect(resolveAccess('/_custom', 'DELETE', config).allowed).toBe(false)
+    expect(resolveAccess('/files/a.txt', 'HEAD', config).allowed).toBe(true)
+  })
+
+  it('never treats a protected server route prefix as static', () => {
+    const withRoutes = { ...config, auth: { ...config.auth, protectedServerPrefixes: ['/exports/'] } }
+    expect(resolveAccess('/exports/5.', 'GET', withRoutes).allowed).toBe(false)
+    expect(resolveAccess('/exports/report.csv', 'GET', withRoutes).allowed).toBe(false)
+    expect(resolveAccess('/exports/report.csv', 'GET', withRoutes, admin).allowed).toBe(true)
+    expect(resolveAccess('/exportsx/a.csv', 'GET', withRoutes).allowed).toBe(true)
+  })
+
   it('denies everything role-protected when no permissions are configured', () => {
     const none = { ...config, auth: { whitelist: [] } }
     expect(resolveAccess('/posts/1', 'GET', none, admin).allowed).toBe(false)
     expect(resolveAccess('/api/nuxt-users/me', 'GET', none, admin).allowed).toBe(true)
+  })
+})
+
+describe('isProtectedServerPath', () => {
+  it('covers API routes and the configured prefixes, by whole segment', () => {
+    const withRoutes = { ...config, auth: { protectedServerPrefixes: ['/exports', '/feeds/'] } }
+    expect(isProtectedServerPath('/api/anything', withRoutes)).toBe(true)
+    expect(isProtectedServerPath('/exports', withRoutes)).toBe(true)
+    expect(isProtectedServerPath('/exports/a.csv?x=1', withRoutes)).toBe(true)
+    expect(isProtectedServerPath('/feeds/rss.xml', withRoutes)).toBe(true)
+    expect(isProtectedServerPath('/exportsx', withRoutes)).toBe(false)
+    expect(isProtectedServerPath('/dashboard', withRoutes)).toBe(false)
+    expect(isProtectedServerPath('/dashboard', { auth: { protectedServerPrefixes: ['/'] } })).toBe(false)
   })
 })
 

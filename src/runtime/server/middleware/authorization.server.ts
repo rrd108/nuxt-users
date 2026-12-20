@@ -1,7 +1,7 @@
 import { defineEventHandler, getRequestHeader, setResponseStatus } from 'h3'
 import { useRuntimeConfig } from '#imports'
 import { readSessionToken, getSessionUser, handleUnauthenticatedRequest, handleInvalidToken, handleUnauthorizedRequest } from '../utils'
-import { isApiPath, resolveAccess } from '../../utils/route-access'
+import { isProtectedServerPath, resolveAccess } from '../../utils/route-access'
 import type { ModuleOptions } from 'nuxt-users/utils'
 
 export default defineEventHandler(async (event) => {
@@ -11,7 +11,8 @@ export default defineEventHandler(async (event) => {
   // event.path includes the query string, but routing ignores it: every check must use the pathname only,
   // otherwise e.g. `/api/nuxt-users?x=.` would look like a static file and skip authentication
   const path = event.path.split('?')[0]!
-  const isApiRoute = isApiPath(path, base)
+  // API routes and the configured server route prefixes are rejected here; pages are left to the client guard
+  const isApiRoute = isProtectedServerPath(path, options)
   const isMeEndpoint = path === `${base}/me`
 
   // Static files, Nuxt internals, public pages and endpoints, and the whitelist need no session

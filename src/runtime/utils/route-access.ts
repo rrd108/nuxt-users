@@ -33,6 +33,7 @@ export interface RouteAccessConfig {
   auth?: {
     whitelist?: string[]
     permissions?: Record<string, (string | Permission)[]>
+    protectedServerPrefixes?: string[]
   }
 }
 
@@ -49,6 +50,22 @@ export const isApiPath = (path: string, apiBasePath: string = DEFAULT_API_BASE_P
 }
 
 /**
+ * Paths the server middleware rejects with 401/403 itself instead of leaving them to the client route guard:
+ * API routes, and the server route prefixes listed in `auth.protectedServerPrefixes` (e.g. `server/routes` handlers).
+ * They are never treated as static files or Nuxt internals.
+ */
+export const isProtectedServerPath = (path: string, config: RouteAccessConfig): boolean => {
+  const pathname = toPathname(path)
+  if (isApiPath(pathname, config.apiBasePath || DEFAULT_API_BASE_PATH)) {
+    return true
+  }
+  return (config.auth?.protectedServerPrefixes || []).some((prefix) => {
+    const base = prefix.replace(/\/+$/, '')
+    return base !== '' && (pathname === base || pathname.startsWith(`${base}/`))
+  })
+}
+
+/**
  * Who may reach a path, whoever is asking. The checks run in this order:
  * static files and Nuxt internals (outside API routes), built-in public pages and the custom password reset URL,
  * built-in public API endpoints, the whitelist, endpoints open to every signed-in user, and finally role permissions.
@@ -58,7 +75,9 @@ export const getRouteAccess = (path: string, method: string, config: RouteAccess
   const upperMethod = method.toUpperCase()
   const base = config.apiBasePath || DEFAULT_API_BASE_PATH
 
-  if (!isApiPath(pathname, base) && (pathname.includes('.') || pathname.startsWith('/_'))) {
+  // Static files are only ever read: any other method, and any protected server path, gets the normal checks
+  if ((upperMethod === 'GET' || upperMethod === 'HEAD') && !isProtectedServerPath(pathname, config)
+    && (pathname.includes('.') || pathname.startsWith('/_'))) {
     return { level: 'public', reason: 'static file or Nuxt internal', roles: [] }
   }
 

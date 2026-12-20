@@ -164,6 +164,13 @@ export interface RuntimeModuleOptions {
      */
     whitelist?: string[]
     /**
+     * Server route prefixes outside `/api` (e.g. `server/routes` handlers) that the server middleware protects
+     * like API routes: no session → 401, a role without permission → 403. Never list page paths here.
+     * @default []
+     * @example ['/feeds', '/exports']
+     */
+    protectedServerPrefixes?: string[]
+    /**
      * Token expiration time in minutes
      * @default 1440
      */
@@ -288,6 +295,7 @@ export interface ModuleOptions {
   emailConfirmationUrl: string
   auth: {
     whitelist: string[]
+    protectedServerPrefixes?: string[]
     tokenExpiration: number
     rememberMeExpiration: number
     permissions: Record<string, (string | Permission)[]>

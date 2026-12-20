@@ -85,6 +85,7 @@ export default defineNuxtConfig({
     // Authentication settings
     auth: {
       whitelist: [], // Routes accessible without authentication
+      protectedServerPrefixes: [], // server/routes prefixes outside /api that the server rejects like API routes (401/403)
       tokenExpiration: 1440, // Token lifetime in minutes
       permissions: {} // Role-based access control
       allowCustomRoles: false // Restrict roles to permissions keys
@@ -1008,6 +1009,7 @@ const defaults = {
   passwordResetUrl: '/reset-password',
   auth: {
     whitelist: [],
+    protectedServerPrefixes: [],
     tokenExpiration: 1440,
     permissions: {},
     allowCustomRoles: false

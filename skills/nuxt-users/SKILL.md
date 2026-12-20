@@ -70,6 +70,7 @@ All options live under `nuxtUsers` in `nuxt.config.ts`.
 | URLs | `siteUrl` | Public app URL for links in emails (e.g. `'https://example.com'`). Required in production; the Host header is only trusted in development |
 | URLs | `passwordResetUrl`, `emailConfirmationUrl` | Paths for redirects |
 | Auth | `auth.whitelist` | Public routes (e.g. `['/register']`); `/login` is always public |
+| Auth | `auth.protectedServerPrefixes` | `server/routes` prefixes outside `/api` that the server middleware rejects like API routes (401/403); default `[]`. Other non-API paths are left to the client guard. Never list pages |
 | Auth | `auth.tokenExpiration` | Minutes (default 1440) |
 | Auth | `auth.rememberMeExpiration` | Days (default 30) |
 | Auth | `auth.permissions` | Role → paths (e.g. `admin: ['*']`, `user: ['/profile']`). Keys are the predefined roles. |
