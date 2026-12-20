@@ -1,6 +1,8 @@
 # Advanced Configuration Examples
 
-This guide covers complex configuration scenarios for the Nuxt Users module, including production deployments, role-based access control, email integration, and multi-database setups.
+This guide covers complex configuration scenarios for the Nuxt Users module, including production deployments, role-based access control and email integration.
+
+Every `nuxtUsers` option shown here is a real module option. Where an example needs something the module does not provide (analytics, audit logs, IP filtering), it is marked as code your app must build itself. The full list of options is in the [Configuration guide](/user-guide/configuration).
 
 ## Production Deployment Configurations
 
@@ -20,8 +22,7 @@ export default defineNuxtConfig({
         port: Number(process.env.DB_PORT) || 5432,
         user: process.env.DB_USER,
         password: process.env.DB_PASSWORD,
-        database: process.env.DB_NAME,
-        ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false
+        database: process.env.DB_NAME
       }
     },
     
@@ -39,12 +40,16 @@ export default defineNuxtConfig({
       }
     },
     
-    // Password reset URL path
+    // Public app URL used for links in emails (required in production)
+    siteUrl: process.env.SITE_URL,
+
+    // Password reset page path
     passwordResetUrl: process.env.PASSWORD_RESET_URL || '/reset-password',
     
     // Security settings
     auth: {
-      tokenExpiration: Number(process.env.TOKEN_EXPIRATION) || 1440, // 24 hours
+      tokenExpiration: Number(process.env.TOKEN_EXPIRATION) || 1440, // minutes (24 hours)
+      rememberMeExpiration: 30, // days
       whitelist: [
         '/',
         '/about',
@@ -89,13 +94,16 @@ MAILER_USER=apikey
 MAILER_PASS=SG.your_sendgrid_api_key_here
 MAILER_FROM="MyApp <noreply@myapp.com>"
 
-# URLs
-PASSWORD_RESET_BASE_URL=https://myapp.com
+# Public app URL for links in emails
+SITE_URL=https://myapp.com
 
-# Security
+# Session token lifetime in minutes
 TOKEN_EXPIRATION=1440
-JWT_SECRET=your_super_secure_jwt_secret_here
 ```
+
+These variable names are read by the `nuxt.config.ts` above, at build time. To set options at runtime instead, use Nuxt's runtime config variables such as `NUXT_NUXT_USERS_SITE_URL` and `NUXT_NUXT_USERS_CONNECTOR_OPTIONS_HOST`; see [Environment Variables](/user-guide/configuration#environment-variables-env).
+
+The module needs no JWT or session secret: session tokens are random values stored in the `personal_access_tokens` table.
 
 ### Docker Compose Production Setup
 
@@ -116,7 +124,6 @@ services:
       - DB_NAME=myapp_prod
     depends_on:
       - postgres
-      - redis
     
   postgres:
     image: postgres:15
@@ -128,18 +135,12 @@ services:
       - postgres_data:/var/lib/postgresql/data
     ports:
       - "5432:5432"
-      
-  redis:
-    image: redis:7-alpine
-    ports:
-      - "6379:6379"
-    volumes:
-      - redis_data:/data
 
 volumes:
   postgres_data:
-  redis_data:
 ```
+
+The module keeps sessions in the database, so it needs no Redis or other session store.
 
 ## Role-Based Access Control (RBAC)
 
@@ -159,6 +160,7 @@ export default defineNuxtConfig({
         // Admin - most access except system settings
         'admin': [
           '/admin/*',
+          '/api/nuxt-users/*', // the module's user management API
           '/api/users/*',
           '/api/content/*',
           '/api/analytics/*',
@@ -200,12 +202,15 @@ export default defineNuxtConfig({
 })
 ```
 
+In this example, paths such as `/api/users/*` and `/api/content/*` are your app's own API routes. The module checks them against the role's permissions on every request; `/api/nuxt-users/*` is the module's own API (under the default `apiBasePath`). Because `auth.permissions` defines the roles, a user's role must be one of its keys unless you set `auth.allowCustomRoles: true`. See [Authorization](/user-guide/authorization) for the permission syntax.
+
 ### Dynamic Role Assignment
 
 ```vue
 <!-- pages/admin/users/[id].vue -->
 <script setup>
-import { useAuthentication } from '#imports'
+import { ref, computed } from 'vue'
+import { useAuthentication, useRoute } from '#imports'
 
 const route = useRoute()
 const { user: currentUser } = useAuthentication()
@@ -224,7 +229,7 @@ const availableRoles = computed(() => {
   return []
 })
 
-const { data: user } = await $fetch(`/api/nuxt-users/${route.params.id}`)
+const user = ref((await $fetch(`/api/nuxt-users/${route.params.id}`)).user)
 
 const updateUserRole = async (newRole) => {
   try {
@@ -306,7 +311,7 @@ export default defineNuxtRouteMiddleware((to) => {
 
 ## Email Integration Examples
 
-### Advanced Email Configuration with Templates
+### Gmail with an App Password
 
 ```ts
 // nuxt.config.ts
@@ -315,60 +320,27 @@ export default defineNuxtConfig({
   
   nuxtUsers: {
     mailer: {
-      // Gmail with App Password
       host: 'smtp.gmail.com',
       port: 587,
       secure: false,
       auth: {
         user: process.env.GMAIL_USER,
-        pass: process.env.GMAIL_APP_PASSWORD // Use App Password, not regular password
+        pass: process.env.GMAIL_APP_PASSWORD // Use an App Password, not your regular password
       },
       defaults: {
         from: '"MyApp Support" <support@myapp.com>'
       }
     },
-    
-    // Custom email templates
-    emailTemplates: {
-      passwordReset: {
-        subject: 'Reset Your MyApp Password',
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <h1 style="color: #333;">Password Reset Request</h1>
-            <p>Hello {{name}},</p>
-            <p>You requested a password reset for your MyApp account. Click the button below to reset your password:</p>
-            <a href="{{resetUrl}}" style="display: inline-block; background: #007bff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; margin: 20px 0;">
-              Reset Password
-            </a>
-            <p>If you didn't request this, please ignore this email.</p>
-            <p>This link will expire in 1 hour.</p>
-            <hr style="margin: 30px 0; border: none; border-top: 1px solid #eee;">
-            <p style="color: #666; font-size: 12px;">MyApp Team</p>
-          </div>
-        `
-      },
-      
-      welcomeEmail: {
-        subject: 'Welcome to MyApp!',
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <h1 style="color: #333;">Welcome to MyApp!</h1>
-            <p>Hi {{name}},</p>
-            <p>Thanks for joining MyApp! Your account has been created successfully.</p>
-            <p>You can now log in and start using all our features.</p>
-            <a href="{{loginUrl}}" style="display: inline-block; background: #28a745; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; margin: 20px 0;">
-              Login to MyApp
-            </a>
-            <p>If you have any questions, feel free to contact our support team.</p>
-            <hr style="margin: 30px 0; border: none; border-top: 1px solid #eee;">
-            <p style="color: #666; font-size: 12px;">MyApp Team</p>
-          </div>
-        `
-      }
-    }
+
+    // Links in the emails point to these pages of your app
+    siteUrl: 'https://myapp.com',
+    passwordResetUrl: '/reset-password',
+    emailConfirmationUrl: '/email-confirmation'
   }
 })
 ```
+
+The module sends two emails: the password reset link and the registration confirmation link. Their subject and HTML body are built into the module and cannot be changed through options. `mailer` only sets the SMTP transport and the sender address. If you need branded emails, send them from your own server code with your own mailer.
 
 ### Multiple Email Provider Setup
 
@@ -418,9 +390,9 @@ export default defineNuxtConfig({
 })
 ```
 
-## Multi-Database and Scaling Configurations
+## Database Connection Options
 
-### Database Connection Pooling
+`connector.options` accepts only these keys: `path` (SQLite), and `host`, `port`, `user`, `password` and `database` (MySQL and PostgreSQL). Connection pools, SSL settings and read replicas cannot be configured through the module.
 
 ```ts
 // nuxt.config.ts
@@ -429,70 +401,20 @@ export default defineNuxtConfig({
   
   nuxtUsers: {
     connector: {
-      name: 'postgresql',
+      name: 'mysql', // or 'postgresql' or 'sqlite'
       options: {
         host: process.env.DB_HOST,
-        port: Number(process.env.DB_PORT),
+        port: Number(process.env.DB_PORT) || 3306,
         user: process.env.DB_USER,
         password: process.env.DB_PASSWORD,
-        database: process.env.DB_NAME,
-        
-        // Connection pooling for high-traffic applications
-        pool: {
-          min: 2,
-          max: 20,
-          acquireTimeoutMillis: 30000,
-          createTimeoutMillis: 30000,
-          destroyTimeoutMillis: 5000,
-          idleTimeoutMillis: 30000,
-          reapIntervalMillis: 1000,
-          createRetryIntervalMillis: 200
-        },
-        
-        // SSL configuration for production
-        ssl: process.env.NODE_ENV === 'production' ? {
-          rejectUnauthorized: false,
-          ca: process.env.DB_SSL_CA,
-          key: process.env.DB_SSL_KEY,
-          cert: process.env.DB_SSL_CERT
-        } : false
-      }
-    }
-  }
-})
-```
-
-### Read/Write Database Splitting
-
-```ts
-// nuxt.config.ts - Advanced database configuration
-export default defineNuxtConfig({
-  modules: ['nuxt-users'],
-  
-  nuxtUsers: {
-    // Primary database for writes
-    connector: {
-      name: 'postgresql',
-      options: {
-        host: process.env.DB_WRITE_HOST,
-        port: Number(process.env.DB_WRITE_PORT),
-        user: process.env.DB_WRITE_USER,
-        password: process.env.DB_WRITE_PASSWORD,
         database: process.env.DB_NAME
       }
-    },
-    
-    // Read replica configuration (if supported)
-    readReplica: {
-      host: process.env.DB_READ_HOST,
-      port: Number(process.env.DB_READ_PORT),
-      user: process.env.DB_READ_USER,
-      password: process.env.DB_READ_PASSWORD,
-      database: process.env.DB_NAME
     }
   }
 })
 ```
+
+To share this connection in your own server code, use [`useNuxtUsersDatabase()`](/user-guide/configuration#database-sharing-with-consumer-apps).
 
 ## Security Hardening
 
@@ -511,272 +433,61 @@ export default defineNuxtConfig({
       requireLowercase: true,
       requireNumbers: true,
       requireSpecialChars: true,
-      preventCommonPasswords: true,
-      preventUserInfoInPassword: true, // Prevent name/email in password
-      maxLength: 128 // Prevent DoS attacks with very long passwords
+      preventCommonPasswords: true
     },
     
-    // Security settings
     auth: {
-      tokenExpiration: 480, // 8 hours for high-security applications
-      requireEmailVerification: true,
-      sessionTimeout: 30, // Auto-logout after 30 minutes of inactivity
-      
-      // IP-based restrictions
-      allowedIPs: process.env.ALLOWED_IPS?.split(',') || [],
-      blockedIPs: process.env.BLOCKED_IPS?.split(',') || [],
-    },
-    
-    // Audit logging
-    auditLog: {
-      enabled: true,
-      events: ['login', 'logout', 'password_change', 'role_change', 'failed_login'],
-      retention: 90 // Keep logs for 90 days
-    }
-  }
-})
-```
+      tokenExpiration: 480, // minutes: 8 hours for high-security applications
+      rememberMeExpiration: 1, // days: keep "remember me" sessions short
+      allowCustomRoles: false, // roles must be keys of auth.permissions
+      permissions: {
+        admin: ['*'],
+        user: ['/profile']
+      },
 
-### Two-Factor Authentication Setup
-
-```vue
-<!-- components/TwoFactorAuth.vue -->
-<script setup>
-import { ref } from 'vue'
-
-const props = defineProps({
-  user: Object,
-  required: true
-})
-
-const totpCode = ref('')
-const qrCodeUrl = ref('')
-const backupCodes = ref([])
-const isEnabled = ref(false)
-
-const generateQRCode = async () => {
-  try {
-    const response = await $fetch('/api/auth/2fa/generate', {
-      method: 'POST'
-    })
-    
-    qrCodeUrl.value = response.qrCode
-    backupCodes.value = response.backupCodes
-  } catch (error) {
-    console.error('Failed to generate 2FA:', error)
-  }
-}
-
-const enable2FA = async () => {
-  try {
-    await $fetch('/api/auth/2fa/enable', {
-      method: 'POST',
-      body: { token: totpCode.value }
-    })
-    
-    isEnabled.value = true
-    console.log('2FA enabled successfully')
-  } catch (error) {
-    console.error('Failed to enable 2FA:', error)
-  }
-}
-
-const disable2FA = async () => {
-  try {
-    await $fetch('/api/auth/2fa/disable', {
-      method: 'POST',
-      body: { token: totpCode.value }
-    })
-    
-    isEnabled.value = false
-    console.log('2FA disabled successfully')
-  } catch (error) {
-    console.error('Failed to disable 2FA:', error)
-  }
-}
-
-onMounted(async () => {
-  // Check if 2FA is already enabled
-  try {
-    const status = await $fetch('/api/auth/2fa/status')
-    isEnabled.value = status.enabled
-  } catch (error) {
-    console.error('Failed to check 2FA status:', error)
-  }
-})
-</script>
-
-<template>
-  <div class="two-factor-auth">
-    <h2>Two-Factor Authentication</h2>
-    
-    <div v-if="!isEnabled" class="enable-2fa">
-      <p>Enhance your account security with two-factor authentication.</p>
-      
-      <button @click="generateQRCode" class="generate-btn">
-        Set Up 2FA
-      </button>
-      
-      <div v-if="qrCodeUrl" class="qr-setup">
-        <h3>Scan QR Code</h3>
-        <img :src="qrCodeUrl" alt="2FA QR Code" />
-        
-        <h3>Backup Codes</h3>
-        <div class="backup-codes">
-          <p>Save these backup codes in a safe place:</p>
-          <ul>
-            <li v-for="code in backupCodes" :key="code">{{ code }}</li>
-          </ul>
-        </div>
-        
-        <div class="verify-setup">
-          <label>Enter verification code:</label>
-          <input v-model="totpCode" type="text" placeholder="000000" />
-          <button @click="enable2FA">Enable 2FA</button>
-        </div>
-      </div>
-    </div>
-    
-    <div v-else class="manage-2fa">
-      <p>✅ Two-factor authentication is enabled</p>
-      
-      <div class="disable-2fa">
-        <label>Enter verification code to disable:</label>
-        <input v-model="totpCode" type="text" placeholder="000000" />
-        <button @click="disable2FA" class="danger-btn">Disable 2FA</button>
-      </div>
-    </div>
-  </div>
-</template>
-
-<style scoped>
-.two-factor-auth {
-  max-width: 500px;
-  margin: 0 auto;
-  padding: 2rem;
-}
-
-.qr-setup {
-  margin-top: 2rem;
-  text-align: center;
-}
-
-.qr-setup img {
-  margin: 1rem 0;
-}
-
-.backup-codes {
-  background: #f9fafb;
-  padding: 1rem;
-  border-radius: 8px;
-  margin: 1rem 0;
-}
-
-.backup-codes ul {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-}
-
-.backup-codes li {
-  background: white;
-  padding: 0.5rem;
-  border-radius: 4px;
-  font-family: monospace;
-  text-align: center;
-}
-
-.verify-setup {
-  margin-top: 2rem;
-}
-
-.verify-setup input {
-  display: block;
-  width: 100%;
-  padding: 0.75rem;
-  margin: 0.5rem 0;
-  border: 1px solid #d1d5db;
-  border-radius: 4px;
-  text-align: center;
-  font-family: monospace;
-  font-size: 1.25rem;
-}
-
-.generate-btn, .verify-setup button {
-  background: #3b82f6;
-  color: white;
-  border: none;
-  padding: 0.75rem 1.5rem;
-  border-radius: 6px;
-  cursor: pointer;
-  font-weight: 500;
-}
-
-.danger-btn {
-  background: #dc2626;
-  color: white;
-  border: none;
-  padding: 0.75rem 1.5rem;
-  border-radius: 6px;
-  cursor: pointer;
-  font-weight: 500;
-}
-</style>
-```
-
-## Performance Optimization
-
-### Caching and Session Management
-
-```ts
-// nuxt.config.ts
-export default defineNuxtConfig({
-  modules: ['nuxt-users'],
-  
-  nuxtUsers: {
-    // Redis for session storage in production
-    sessionStore: process.env.NODE_ENV === 'production' ? {
-      type: 'redis',
-      options: {
-        host: process.env.REDIS_HOST,
-        port: Number(process.env.REDIS_PORT),
-        password: process.env.REDIS_PASSWORD,
-        db: 0
+      // Passwordless, phishing-resistant sign-in
+      passkey: {
+        rpName: 'MyApp',
+        rpId: 'myapp.com',
+        origins: ['https://myapp.com'],
+        userVerification: 'required'
       }
-    } : {
-      type: 'memory' // Use memory store for development
     },
-    
-    // Performance settings
-    performance: {
-      // Cache user data for faster lookups
-      userCacheTTL: 300, // 5 minutes
-      
-      // Batch database operations
-      batchSize: 100,
-      
-      // Connection pooling
-      maxConnections: 20,
-      
-      // Query optimization
-      enableQueryCache: true,
-      queryCacheTTL: 60 // 1 minute
-    }
+
+    // Remove expired tokens every night at 2:00
+    tokenCleanupSchedule: '0 2 * * *'
   }
 })
 ```
+
+What the module already does without extra options:
+
+- New accounts stay inactive until the user confirms the email address sent to them at registration.
+- Session tokens are random, stored in an HTTP-only cookie and expire after `tokenExpiration`.
+- Passwords are hashed with bcrypt.
+
+What the module does **not** provide, so your app must build it if needed:
+
+- **Rate limiting and login lockout**: use [nuxt-api-shield](/user-guide/authentication#rate-limiting-recommended).
+- **Idle timeout**: sessions last for `tokenExpiration` from login, not from the last activity.
+- **IP allow and block lists**: use a server middleware, your reverse proxy or a firewall.
+- **Audit logging**: record the events you need in your own server middleware or API routes, for example with [`useNuxtUsersDatabase()`](/user-guide/configuration#database-sharing-with-consumer-apps).
+- **Two-factor authentication (TOTP codes)**: the module has no 2FA endpoints. [Passkeys](/user-guide/authentication#passkey-authentication) are the built-in stronger alternative to passwords.
+
+## Sessions and Scaling
+
+Sessions are rows in the `personal_access_tokens` table, so every app instance that uses the same database sees the same sessions. Running several instances behind a load balancer needs no shared session store such as Redis, and no sticky sessions. The module has no session store, user cache or query cache options.
 
 ## Monitoring and Analytics
 
 ### User Activity Tracking
 
-```vue
-<!-- composables/useUserAnalytics.ts -->
-<script setup>
+The module does not track user activity. This is an example composable for your app: it posts to an `/api/analytics/track` endpoint that you must create yourself.
+
+```ts
+// composables/useUserAnalytics.ts (your app's code)
 export const useUserAnalytics = () => {
-  const trackUserAction = async (action, metadata = {}) => {
+  const trackUserAction = async (action: string, metadata: Record<string, unknown> = {}) => {
     try {
       await $fetch('/api/analytics/track', {
         method: 'POST',
@@ -793,7 +504,7 @@ export const useUserAnalytics = () => {
     }
   }
   
-  const trackPageView = (page) => {
+  const trackPageView = (page: string) => {
     trackUserAction('page_view', { page })
   }
   
@@ -812,8 +523,9 @@ export const useUserAnalytics = () => {
     trackLogout
   }
 }
-</script>
 ```
+
+If the endpoint is not public, remember that `/api/analytics/track` must be allowed for the user's role in `auth.permissions`.
 
 ## Next Steps
 
@@ -828,26 +540,20 @@ With these advanced configurations, you can:
 
 ✅ **Production Ready**
 - [ ] Environment variables configured
-- [ ] Database connection pooling enabled
-- [ ] SSL/TLS certificates configured
-- [ ] Email provider set up
+- [ ] `siteUrl` set to the public app URL
+- [ ] Database credentials kept out of the repository
+- [ ] Email provider set up (`mailer.defaults.from` included)
 
 ✅ **Security Hardened**
-- [ ] Strong password policies
+- [ ] Strong password policies (`passwordValidation`)
+- [ ] Roles and paths defined in `auth.permissions`
 - [ ] Rate limiting enabled ([nuxt-api-shield](/user-guide/authentication#rate-limiting-recommended))
-- [ ] Audit logging configured
-- [ ] Two-factor authentication (optional)
+- [ ] Passkeys enabled (optional, `auth.passkey`)
+- [ ] Audit logging built in your app (optional, not provided by the module)
 
-✅ **Performance Optimized**
-- [ ] Redis session storage
-- [ ] Database query caching
-- [ ] Connection pooling
-- [ ] Monitoring and analytics
-
-✅ **Scalability Prepared**
-- [ ] Load balancer configuration
-- [ ] Database read replicas
-- [ ] CDN for static assets
-- [ ] Horizontal scaling ready
+✅ **Operations**
+- [ ] Expired token cleanup scheduled (`tokenCleanupSchedule`)
+- [ ] Migrations run on deploy (`autoMigrate` or `npx nuxt-users migrate`)
+- [ ] CDN or proxy does not cache pages for signed-in users
 
 Remember to test all configurations in a staging environment before deploying to production!
