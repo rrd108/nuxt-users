@@ -4,8 +4,9 @@ import { columnExists } from './schema'
 
 /**
  * Gives every email token a purpose, so a password reset token can never confirm an email or the
- * other way round (docs/adr/0001-email-token-storage.md). Tokens issued before this migration get
- * their purpose from the user's state: an inactive user's token is taken to be a confirmation token.
+ * other way round (docs/adr/0001-email-token-storage.md). Tokens issued before this migration become
+ * password reset tokens; those of inactive users are deleted, because an unconfirmed user's
+ * confirmation token cannot be told apart from a deactivated user's reset token.
  */
 export const addPurposeToPasswordResetTokens = async (options: ModuleOptions) => {
   const connectorName = options.connector!.name
@@ -26,8 +27,10 @@ export const addPurposeToPasswordResetTokens = async (options: ModuleOptions) =>
     await db.sql`ALTER TABLE {${tableName}} ADD COLUMN purpose VARCHAR(32) NULL`
   }
 
+  // An inactive user's old token may be a confirmation or the reset token of a deactivated user:
+  // the two cannot be told apart, so it is removed rather than given the power to activate
   await db.sql`
-    UPDATE {${tableName}} SET purpose = 'email_confirmation'
+    DELETE FROM {${tableName}}
     WHERE purpose IS NULL AND email IN (SELECT email FROM {${usersTable}} WHERE active = FALSE)
   `
   await db.sql`UPDATE {${tableName}} SET purpose = 'password_reset' WHERE purpose IS NULL`

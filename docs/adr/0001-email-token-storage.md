@@ -9,4 +9,4 @@ Password reset tokens and confirmation tokens stay in the existing `password_res
 
 ## Consequences
 
-When this ships, the migration assigns a purpose to existing rows from the user's state: rows for an inactive user become confirmation tokens, and the rest become password reset tokens. Those rows keep a bcrypt check inside the email token module until they expire (24 hours at most), so links already sent keep working. That fallback can be removed in a later release.
+When this ships, the migration assigns a purpose to existing rows: rows of active users become password reset tokens, and rows of inactive users are deleted, because an unconfirmed user's confirmation token cannot be told apart from a deactivated user's reset token. An unconfirmed user who loses a link that way is activated by an admin. Those rows keep a bcrypt check inside the email token module until they expire (24 hours at most), so links already sent keep working. That fallback can be removed in a later release.
