@@ -8,6 +8,9 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -16,9 +19,9 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - run: npm i -g --force corepack@latest && corepack enable
+      - run: npm i -g --force corepack@0.37.0 && corepack enable
       - name: Install dependencies
-        run: npx nypm@latest i
+        run: npx nypm@0.6.12 i
       - name: Lint
         run: npm run lint
 
@@ -33,9 +36,9 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: ${{ matrix.node }}
-      - run: npm i -g --force corepack@latest && corepack enable
+      - run: npm i -g --force corepack@0.37.0 && corepack enable
       - name: Install dependencies
-        run: npx nypm@latest i
+        run: npx nypm@0.6.12 i
       - name: Playground prepare
         run: npm run dev:prepare
       - name: Run unit tests
@@ -48,8 +51,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - run: npm i -g --force corepack@latest && corepack enable
+      - run: npm i -g --force corepack@0.37.0 && corepack enable
       - name: Install dependencies
-        run: npx nypm@latest i
+        run: npx nypm@0.6.12 i
       - name: Run type checks
         run: npm run test:types

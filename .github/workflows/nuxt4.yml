@@ -9,6 +9,9 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   test-sqlite:
     runs-on: ubuntu-latest
@@ -21,11 +24,11 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: ${{ matrix.node }}
-      - run: npm i -g --force corepack@latest && corepack enable
+      - run: npm i -g --force corepack@0.37.0 && corepack enable
       - name: Install dependencies
-        run: npx nypm@latest i
+        run: npx nypm@0.6.12 i
       - name: Install sqlite3
-        run: npx nypm@latest i better-sqlite3
+        run: npx nypm@0.6.12 i better-sqlite3
       - name: Playground prepare
         run: npm run dev:prepare
       - name: Test
@@ -55,11 +58,11 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: ${{ matrix.node }}
-      - run: npm i -g --force corepack@latest && corepack enable
+      - run: npm i -g --force corepack@0.37.0 && corepack enable
       - name: Install dependencies
-        run: npx nypm@latest i
+        run: npx nypm@0.6.12 i
       - name: Install mysql2
-        run: npx nypm@latest i mysql2
+        run: npx nypm@0.6.12 i mysql2
       - name: Install DB Clients
         run: sudo apt-get update && sudo apt-get install -y mariadb-client
       - name: Playground prepare
@@ -94,11 +97,11 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: ${{ matrix.node }}
-      - run: npm i -g --force corepack@latest && corepack enable
+      - run: npm i -g --force corepack@0.37.0 && corepack enable
       - name: Install dependencies
-        run: npx nypm@latest i
+        run: npx nypm@0.6.12 i
       - name: Install pg
-        run: npx nypm@latest i pg
+        run: npx nypm@0.6.12 i pg
       - name: Install DB Clients
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Playground prepare
