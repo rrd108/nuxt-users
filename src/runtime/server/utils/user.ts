@@ -1,5 +1,6 @@
 import { useDb } from './db'
 import { tableExists } from './schema'
+import { sameEmail } from './same-email'
 import bcrypt from 'bcrypt'
 import { deletePasskeysForUser } from './passkey'
 import { revokeEmailTokens } from './email-token'
@@ -84,11 +85,7 @@ export const findUserByEmail = async (email: string, options: ModuleOptions): Pr
 
   const result = await db.sql`SELECT * FROM {${usersTable}} WHERE email = ${email}` as { rows: Array<User> }
 
-  if (result.rows.length === 0) {
-    return null
-  }
-
-  const user = result.rows[0]
+  const user = result.rows.find(row => sameEmail(row.email, email))
   if (!user) {
     return null
   }

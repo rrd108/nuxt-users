@@ -3,6 +3,7 @@ import bcrypt from 'bcrypt'
 import type { ModuleOptions, User } from 'nuxt-users/utils'
 import { useRuntimeConfig } from '#imports'
 import { useDb, startSession } from '../../../utils'
+import { sameEmail } from '../../../utils/same-email'
 
 export default defineEventHandler(async (event) => {
   const body = await readBody(event)
@@ -23,14 +24,7 @@ export default defineEventHandler(async (event) => {
 
   const userResult = await db.sql`SELECT * FROM {${usersTable}} WHERE email = ${email}` as { rows: User[] }
 
-  if (userResult.rows.length === 0) {
-    throw createError({
-      statusCode: 401,
-      statusMessage: 'Invalid email or password',
-    })
-  }
-
-  const user = userResult.rows[0]
+  const user = userResult.rows.find(row => sameEmail(row.email, email))
   if (!user) {
     throw createError({
       statusCode: 401,

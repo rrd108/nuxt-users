@@ -3,6 +3,7 @@ import crypto from 'node:crypto'
 import bcrypt from 'bcrypt'
 import type { ModuleOptions, User, GoogleOAuthOptions } from 'nuxt-users/utils'
 import { useDb } from './db'
+import { sameEmail } from './same-email'
 
 export interface GoogleUserInfo {
   id: string
@@ -121,12 +122,11 @@ export async function findOrCreateGoogleUser(
     WHERE email = ${googleUser.email}
   ` as { rows: User[] }
 
-  if (userResult.rows.length > 0) {
+  // Only the very same address links: a collation-equal look-alike must not take over the account
+  const sameAddressUser = userResult.rows.find(row => sameEmail(row.email, googleUser.email))
+  if (sameAddressUser) {
     // User exists with same email, link Google account
-    const user = userResult.rows[0]
-    if (!user) {
-      return null
-    }
+    const user = sameAddressUser
 
     await db.sql`
       UPDATE {${usersTable}} 

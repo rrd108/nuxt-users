@@ -155,6 +155,15 @@ describe('User Utilities (src/utils/user.ts)', () => {
     })
   })
 
+  describe('findUserByEmail with look-alike addresses', () => {
+    it('does not return a user whose address only matches through the database collation', async () => {
+      await createUser({ email: 'jose@example.com', name: 'Jose', password: 'password123' }, testOptions)
+
+      expect(await findUserByEmail('josé@example.com', testOptions)).toBeNull()
+      expect((await findUserByEmail('jose@example.com', testOptions))?.email).toBe('jose@example.com')
+    })
+  })
+
   describe('updateUserPassword', () => {
     it('should hash the new password and update the user', async () => {
       const email = 'test@webmania.cc'
