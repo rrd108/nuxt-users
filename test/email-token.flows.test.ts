@@ -100,6 +100,20 @@ describe('Email token flows', () => {
     return tokenFromLastMail(EMAIL)
   }
 
+  it('sends the reset link only to the stored address, not to the address as typed in the request', async () => {
+    await createUser({ email: EMAIL, name: 'Email Flows', password: 'Password123!' }, testOptions)
+    const typed = EMAIL.toUpperCase()
+
+    await sendPasswordResetLink(typed, testOptions, BASE_URL)
+
+    // Databases whose collation finds the user anyway (MySQL) must still mail the stored address
+    expect(sentMails.filter(m => m.to !== EMAIL)).toEqual([])
+    for (const mail of sentMails) {
+      const link = new URL(mail.text.match(/https?:\/\/\S+/)![0])
+      expect(link.searchParams.get('email')).toBe(EMAIL)
+    }
+  })
+
   describe('expiry uses the database clock (issue #220)', () => {
     it('accepts a fresh password reset token when Node is ahead of the database time zone', async () => {
       process.env.TZ = NODE_AHEAD_OF_DB

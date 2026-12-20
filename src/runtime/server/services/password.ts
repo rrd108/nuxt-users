@@ -29,7 +29,10 @@ export const sendPasswordResetLink = async (
     return
   }
 
-  const token = await issueEmailToken(email, 'password_reset', options)
+  // From here on use the stored address: the typed one can differ (case, or a collation-equal look-alike)
+  // and must never receive the link
+  const storedEmail = user.email
+  const token = await issueEmailToken(storedEmail, 'password_reset', options)
 
   // Send email
   if (!options.mailer) {
@@ -53,7 +56,7 @@ export const sendPasswordResetLink = async (
   const appBaseUrl = baseUrl || 'http://localhost:3000'
   const resetUrl = new URL(options.passwordResetUrl, appBaseUrl)
   resetUrl.searchParams.set('token', token)
-  resetUrl.searchParams.set('email', email)
+  resetUrl.searchParams.set('email', storedEmail)
 
   const resetLink = resetUrl.toString()
   const safeLink = escapeHtml(resetLink)
@@ -61,7 +64,7 @@ export const sendPasswordResetLink = async (
   try {
     await transporter.sendMail({
       from: options.mailer.defaults?.from || '"Nuxt Users" <noreply@example.com>',
-      to: email,
+      to: storedEmail,
       subject: 'Password Reset Request',
       text: `Please click the following link to reset your password: ${resetLink}
 
@@ -95,10 +98,10 @@ If you did not request this password reset, please ignore this email.`,
         </div>
       `,
     })
-    console.log(`[Nuxt Users] Password reset email sent to ${email}`)
+    console.log(`[Nuxt Users] Password reset email sent to ${storedEmail}`)
   }
   catch (error) {
-    console.error(`[Nuxt Users] Failed to send password reset email to ${email}:`, error)
+    console.error(`[Nuxt Users] Failed to send password reset email to ${storedEmail}:`, error)
     // Handle email sending failure (e.g., log, notify admin)
   }
 }
