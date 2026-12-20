@@ -161,6 +161,20 @@ export const updateUser = async (id: number, userData: Partial<User>, options: M
     return currentUser
   }
 
+  // Bind only scalar values of the expected type: an object or array must never reach the SQL driver,
+  // which may format it as something else than one value
+  for (const field of ['name', 'email', 'role'] as const) {
+    if (userData[field] !== undefined && typeof userData[field] !== 'string') {
+      throw new Error(`Invalid value for ${field}: expected a string.`)
+    }
+  }
+  if (userData.active !== undefined) {
+    const active: unknown = userData.active
+    if (active !== true && active !== false && active !== 0 && active !== 1) {
+      throw new Error('Invalid value for active: expected a boolean.')
+    }
+  }
+
   if (userData.role !== undefined) {
     userData.role = assertValidRole(userData.role, {
       permissions: options.auth.permissions,

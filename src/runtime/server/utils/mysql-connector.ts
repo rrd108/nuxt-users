@@ -97,6 +97,8 @@ export default function mysqlPoolConnector(opts: ConnectorOptions) {
       waitForConnections: true,
       connectionLimit: 10,
       queueLimit: 0,
+      // A bound object is sent as one string value, never expanded into `key = value` pairs
+      stringifyObjects: true,
     })
 
     return _pool

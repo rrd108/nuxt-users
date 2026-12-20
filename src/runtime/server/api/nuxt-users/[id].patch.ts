@@ -43,6 +43,7 @@ export default defineEventHandler(async (event) => {
     const message = error?.message || 'Unknown error'
     const isClientError = typeof message === 'string' && (
       message.startsWith('Invalid role')
+      || message.startsWith('Invalid value')
       || message.startsWith('Role ')
       || message === 'User not found.'
     )

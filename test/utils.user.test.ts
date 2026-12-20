@@ -207,6 +207,33 @@ describe('User Utilities (src/utils/user.ts)', () => {
 
       await expect(updateUser(createdUser.id, { role: 'moderator' }, testOptions)).rejects.toThrow(/Invalid role/)
     })
+
+    it('should reject values that are not of the field type, leaving the user unchanged', async () => {
+      const userData = { email: 'update-types@example.com', name: 'Original Name', password: 'password123' }
+      const createdUser = await createUser(userData, testOptions)
+
+      const bad = [
+        { name: { name: 'x', role: 'admin' } },
+        { email: ['a@example.com'] },
+        { role: { role: 'admin' } },
+        { active: 'yes' }
+      ] as unknown as Array<Partial<typeof createdUser>>
+      for (const update of bad) {
+        await expect(updateUser(createdUser.id, update, testOptions)).rejects.toThrow(/Invalid value/)
+      }
+
+      const after = await findUserById(createdUser.id, testOptions)
+      expect(after?.name).toBe('Original Name')
+      expect(after?.role).toBe(createdUser.role)
+    })
+
+    it('should accept 0 and 1 for active', async () => {
+      const userData = { email: 'update-active@example.com', name: 'Name', password: 'password123' }
+      const createdUser = await createUser(userData, testOptions)
+
+      const updated = await updateUser(createdUser.id, { active: 0 as unknown as boolean }, testOptions)
+      expect(Boolean(updated.active)).toBe(false)
+    })
   })
 
   describe('deleteUser', () => {
