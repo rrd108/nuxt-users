@@ -11,6 +11,7 @@ import { addUserHandleToPasskeyChallenges } from './add-user-handle-to-passkey-c
 import { addPurposeToPasswordResetTokens } from './add-purpose-to-password-reset-tokens'
 import { addPasskeyUserHandleToUsers } from './add-passkey-user-handle-to-users'
 import { addEmailVerifiedAtToUsers } from './add-email-verified-at-to-users'
+import { hashSessionTokens } from './hash-session-tokens'
 import { addActiveIndexToUsers, addTokenableIndexToPersonalAccessTokens } from './add-indexes'
 import { assertColumnsExist, assertIndexExists, assertTableExists, tableExists } from './schema'
 
@@ -89,6 +90,11 @@ export const migrations: Migration[] = [
     name: 'add_email_verified_at_to_users',
     run: addEmailVerifiedAtToUsers,
     verify: options => assertColumnsExist(options, options.tables.users, ['email_verified_at'])
+  },
+  {
+    name: 'hash_session_tokens',
+    run: hashSessionTokens,
+    verify: options => assertTableExists(options, options.tables.personalAccessTokens)
   }
 ]
 

@@ -145,6 +145,7 @@ It returns the names of the migrations applied by this run, and throws on the fi
 - `add_purpose_to_password_reset_tokens`: Adds `purpose` to `password_reset_tokens`, so a password reset token can never confirm an email. Existing tokens of active users become password reset tokens; those of inactive users are deleted
 - `add_passkey_user_handle_to_users`: Adds `passkey_user_handle` to `users`, the user's WebAuthn user handle, kept when all their passkeys are deleted. Users with passkeys get the handle of their oldest one, the others one on their first passkey registration
 - `add_email_verified_at_to_users`: Adds `email_verified_at` to `users`, the time the current email address was proven (confirmation, password reset, Google, or creation by an admin). Existing active users are marked verified. Google login links only to accounts with a verified address
+- `hash_session_tokens`: Replaces every stored session token in `personal_access_tokens` with its SHA-256 hash, the form the module now stores. Existing sessions keep working
 
 ### `getAppliedMigrations(options)`
 
@@ -276,7 +277,7 @@ await createUsersTable(options)
 
 ### `createPersonalAccessTokensTable(options)`
 
-Creates the personal access tokens table for authentication tokens.
+Creates the personal access tokens table for authentication tokens. The `token` column holds the SHA-256 hash of the session token, never the token itself: the cookie carries the token, so a copy of the database holds no usable session. Look tokens up with `getCurrentUserFromToken`, which hashes the cookie value, not with your own `WHERE token = ...` query.
 
 ```typescript
 import { createPersonalAccessTokensTable } from '#nuxt-users/server'
@@ -398,7 +399,7 @@ await deleteUser(1, options)
 
 ### `getCurrentUserFromToken(token, options, withPass?)`
 
-Retrieves user information from an authentication token.
+Retrieves user information from an authentication token (the cookie value; it is hashed before the lookup).
 
 ```typescript
 import { getCurrentUserFromToken } from '#nuxt-users/server'

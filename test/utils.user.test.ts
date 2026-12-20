@@ -4,6 +4,7 @@ import type { DatabaseType, DatabaseConfig, ModuleOptions } from '../src/types'
 import { cleanupTestSetup, createTestSetup } from './test-setup'
 import { createUsersTable, createPersonalAccessTokensTable, createPasswordResetTokensTable, createUser, findUserByEmail, findUserById, deleteUser, updateUser, updateUserPassword, getLastLoginTime, getCurrentUserFromToken, revokeUserTokens } from '../src/runtime/server/utils'
 import { addActiveToUsers } from '../src/runtime/server/utils/add-active-to-users'
+import { hashSessionToken } from '../src/runtime/server/utils/session-token-hash'
 
 describe('User Utilities (src/utils/user.ts)', () => {
   let db: Database
@@ -321,14 +322,14 @@ describe('User Utilities (src/utils/user.ts)', () => {
         await db.sql`
           INSERT INTO {${testOptions.tables.personalAccessTokens}}
           (tokenable_type, tokenable_id, name, token, created_at, updated_at)
-          VALUES ('user', ${user.id}, 'test-token', ${token}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+          VALUES ('user', ${user.id}, 'test-token', ${hashSessionToken(token)}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
         `
       }
 
       await revokeUserTokens(user.id, testOptions, 'current-token')
 
       const tokenResult = await db.sql`SELECT token FROM {${testOptions.tables.personalAccessTokens}} WHERE tokenable_id = ${user.id}` as { rows: Array<{ token: string }> }
-      expect(tokenResult.rows.map(row => row.token)).toEqual(['current-token'])
+      expect(tokenResult.rows.map(row => row.token)).toEqual([hashSessionToken('current-token')])
     })
   })
 
@@ -567,7 +568,7 @@ describe('User Utilities (src/utils/user.ts)', () => {
       await db.sql`
         INSERT INTO {${testOptions.tables.personalAccessTokens}} 
         (tokenable_type, tokenable_id, name, token, created_at, updated_at)
-        VALUES ('user', ${user.id}, 'auth_token', ${token}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        VALUES ('user', ${user.id}, 'auth_token', ${hashSessionToken(token)}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
       `
 
       const currentUser = await getCurrentUserFromToken(token, testOptions)
@@ -582,7 +583,7 @@ describe('User Utilities (src/utils/user.ts)', () => {
       // Verify token was used (last_used_at should be updated)
       const tokenResult = await db.sql`
         SELECT last_used_at FROM {${testOptions.tables.personalAccessTokens}}
-        WHERE token = ${token}
+        WHERE token = ${hashSessionToken(token)}
       ` as { rows: Array<{ last_used_at: string | null }> }
 
       expect(tokenResult.rows[0]?.last_used_at).not.toBeNull()

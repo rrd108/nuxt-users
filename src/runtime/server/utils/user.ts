@@ -4,6 +4,7 @@ import { sameEmail } from './same-email'
 import bcrypt from 'bcrypt'
 import { deletePasskeysForUser } from './passkey'
 import { revokeEmailTokens } from './email-token'
+import { hashSessionToken } from './session-token-hash'
 import { validatePassword, getPasswordValidationOptions, assertValidRole } from 'nuxt-users/utils'
 import type { ModuleOptions, User, UserWithoutPassword } from 'nuxt-users/utils'
 
@@ -353,7 +354,7 @@ export const revokeUserTokens = async (userId: number, options: ModuleOptions, e
   if (exceptToken) {
     await db.sql`
       DELETE FROM {${personalAccessTokensTable}}
-      WHERE tokenable_type = 'user' AND tokenable_id = ${userId} AND token <> ${exceptToken}
+      WHERE tokenable_type = 'user' AND tokenable_id = ${userId} AND token <> ${hashSessionToken(exceptToken)}
     `
     console.log(`[Nuxt Users] Other tokens revoked for user ID: ${userId}`)
     return

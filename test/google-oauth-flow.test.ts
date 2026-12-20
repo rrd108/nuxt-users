@@ -11,6 +11,7 @@ import { IncomingMessage, ServerResponse } from 'node:http'
 import { Socket } from 'node:net'
 import { createEvent } from 'h3'
 import { startSession, getCurrentUserFromToken } from '../src/runtime/server/utils/auth-session'
+import { hashSessionToken } from '../src/runtime/server/utils/session-token-hash'
 
 /** Starts a Google session as the callback does: always remembered */
 const startGoogleSession = (user: Pick<User, 'id' | 'active'>, options: ModuleOptions) => {
@@ -124,7 +125,7 @@ describe('Google OAuth Complete Flow Integration', () => {
       // Step 4: Verify token in database
       const tokens = await db.sql`
         SELECT * FROM personal_access_tokens 
-        WHERE token = ${token}
+        WHERE token = ${hashSessionToken(token)}
       ` as { rows: PersonalAccessToken[] }
 
       expect(tokens.rows).toHaveLength(1)
@@ -293,7 +294,7 @@ describe('Google OAuth Complete Flow Integration', () => {
       const token = await startGoogleSession(user!, testOptions)
 
       // Verify token expiration
-      const tokens = await db.sql`SELECT expires_at FROM personal_access_tokens WHERE token = ${token}` as { rows: PersonalAccessToken[] }
+      const tokens = await db.sql`SELECT expires_at FROM personal_access_tokens WHERE token = ${hashSessionToken(token)}` as { rows: PersonalAccessToken[] }
       const expiresAt = new Date(tokens.rows[0]?.expires_at ?? new Date())
       const now = new Date()
       const daysDifference = Math.floor((expiresAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
@@ -345,14 +346,14 @@ describe('Google OAuth Complete Flow Integration', () => {
       const token = await startGoogleSession(user!, testOptions)
 
       // Verify last_used_at is null initially
-      let tokens = await db.sql`SELECT last_used_at FROM personal_access_tokens WHERE token = ${token}` as { rows: PersonalAccessToken[] }
+      let tokens = await db.sql`SELECT last_used_at FROM personal_access_tokens WHERE token = ${hashSessionToken(token)}` as { rows: PersonalAccessToken[] }
       expect(tokens.rows[0]?.last_used_at).toBeNull()
 
       // Use the token (simulating API call)
       await getCurrentUserFromToken(token, testOptions)
 
       // Verify last_used_at was updated
-      tokens = await db.sql`SELECT last_used_at FROM personal_access_tokens WHERE token = ${token}` as { rows: PersonalAccessToken[] }
+      tokens = await db.sql`SELECT last_used_at FROM personal_access_tokens WHERE token = ${hashSessionToken(token)}` as { rows: PersonalAccessToken[] }
       expect(tokens.rows[0]?.last_used_at).not.toBeNull()
     })
   })

@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 import crypto from 'node:crypto'
 import { cleanupTestSetup, createTestSetup } from './test-setup'
 import { addActiveToUsers } from '../src/runtime/server/utils/add-active-to-users'
+import { hashSessionToken } from '../src/runtime/server/utils/session-token-hash'
 
 describe('Logout API Route', async () => {
   let db: Database
@@ -80,7 +81,7 @@ describe('Logout API Route', async () => {
 
     await db.sql`
       INSERT INTO {${personalAccessTokensTable}} (tokenable_type, tokenable_id, name, token, created_at, updated_at)
-      VALUES ('user', ${testUser.id}, 'auth_token', ${mockToken}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      VALUES ('user', ${testUser.id}, 'auth_token', ${hashSessionToken(mockToken)}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
     `
 
     // Check that token exists in database

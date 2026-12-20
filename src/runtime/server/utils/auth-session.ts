@@ -4,6 +4,7 @@ import type { H3Event } from 'h3'
 import type { ModuleOptions, User, UserWithoutPassword } from 'nuxt-users/utils'
 import { useDb } from './db'
 import { revokeUserTokens } from './user'
+import { hashSessionToken } from './session-token-hash'
 
 /**
  * Auth session module: the one place where a session (see GLOSSARY.md) starts, is read and ends.
@@ -56,24 +57,25 @@ const insertSessionToken = async (userId: number, tokenName: string, minutes: nu
   const db = await useDb(options)
   const table = options.tables.personalAccessTokens
   const token = crypto.randomBytes(64).toString('hex')
+  const stored = hashSessionToken(token)
 
   if (options.connector.name === 'mysql') {
     await db.sql`
       INSERT INTO {${table}} (tokenable_type, tokenable_id, name, token, expires_at, created_at, updated_at)
-      VALUES ('user', ${userId}, ${tokenName}, ${token}, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL ${minutes} MINUTE), CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      VALUES ('user', ${userId}, ${tokenName}, ${stored}, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL ${minutes} MINUTE), CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
     `
     return token
   }
   if (options.connector.name === 'postgresql') {
     await db.sql`
       INSERT INTO {${table}} (tokenable_type, tokenable_id, name, token, expires_at, created_at, updated_at)
-      VALUES ('user', ${userId}, ${tokenName}, ${token}, CURRENT_TIMESTAMP + make_interval(mins => CAST(${minutes} AS INTEGER)), CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      VALUES ('user', ${userId}, ${tokenName}, ${stored}, CURRENT_TIMESTAMP + make_interval(mins => CAST(${minutes} AS INTEGER)), CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
     `
     return token
   }
   await db.sql`
     INSERT INTO {${table}} (tokenable_type, tokenable_id, name, token, expires_at, created_at, updated_at)
-    VALUES ('user', ${userId}, ${tokenName}, ${token}, datetime('now', ${`+${minutes} minutes`}), CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    VALUES ('user', ${userId}, ${tokenName}, ${stored}, datetime('now', ${`+${minutes} minutes`}), CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
   `
   return token
 }
@@ -102,7 +104,7 @@ export const startSession = async (
   const current = (await db.sql`SELECT active, password FROM {${options.tables.users}} WHERE id = ${user.id}` as { rows: Array<{ active: boolean | number, password: string }> }).rows[0]
   const passwordChanged = user.password !== undefined && current?.password !== user.password
   if (!current || !current.active || passwordChanged) {
-    await db.sql`DELETE FROM {${options.tables.personalAccessTokens}} WHERE token = ${token}`
+    await db.sql`DELETE FROM {${options.tables.personalAccessTokens}} WHERE token = ${hashSessionToken(token)}`
     throw passwordChanged && current?.active
       ? createError({ statusCode: 401, statusMessage: 'Invalid email or password' })
       : createError({ statusCode: 403, statusMessage: INACTIVE_USER_MESSAGE })
@@ -130,9 +132,10 @@ export const getCurrentUserFromToken = async <T extends boolean = false>(
   const tokensTable = options.tables.personalAccessTokens
   const usersTable = options.tables.users
 
+  const storedToken = hashSessionToken(token)
   const tokenResult = await db.sql`
     SELECT tokenable_id FROM {${tokensTable}}
-    WHERE token = ${token}
+    WHERE token = ${storedToken}
     AND (expires_at IS NULL OR expires_at > CURRENT_TIMESTAMP)
   ` as { rows: Array<{ tokenable_id: number }> }
 
@@ -141,7 +144,7 @@ export const getCurrentUserFromToken = async <T extends boolean = false>(
     return null as Result
   }
 
-  await db.sql`UPDATE {${tokensTable}} SET last_used_at = CURRENT_TIMESTAMP WHERE token = ${token}`
+  await db.sql`UPDATE {${tokensTable}} SET last_used_at = CURRENT_TIMESTAMP WHERE token = ${storedToken}`
 
   const userResult = await db.sql`SELECT * FROM {${usersTable}} WHERE id = ${tokenRow.tokenable_id}` as { rows: User[] }
   const user = userResult.rows[0]
@@ -197,7 +200,7 @@ export const endSession = async (event: H3Event, options: ModuleOptions): Promis
   const token = readSessionToken(event)
   if (token) {
     const db = await useDb(options)
-    await db.sql`DELETE FROM {${options.tables.personalAccessTokens}} WHERE token = ${token}`
+    await db.sql`DELETE FROM {${options.tables.personalAccessTokens}} WHERE token = ${hashSessionToken(token)}`
   }
   setCookie(event, SESSION_COOKIE, '', cookieOptions(0))
   const context = event.context as SessionContext | undefined

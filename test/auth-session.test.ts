@@ -8,6 +8,7 @@ import type { DatabaseType, DatabaseConfig, ModuleOptions, UserWithoutPassword }
 import { cleanupTestSetup, createTestSetup } from './test-setup'
 import { createUsersTable, createPersonalAccessTokensTable, createUser, updateUserPassword } from '../src/runtime/server/utils'
 import { addActiveToUsers } from '../src/runtime/server/utils/add-active-to-users'
+import { hashSessionToken } from '../src/runtime/server/utils/session-token-hash'
 import {
   startSession,
   getSessionUser,
@@ -183,7 +184,7 @@ describe('Auth session module', () => {
     await endSession(event, testOptions)
 
     expect(setCookieHeader(event)).toMatch(/^auth_token=; Max-Age=0; Path=\/; HttpOnly; SameSite=Lax$/)
-    expect((await tokenRows()).map(row => row.token)).toEqual([other])
+    expect((await tokenRows()).map(row => row.token)).toEqual([hashSessionToken(other)])
   })
 
   it('ending the other sessions keeps the current one', async () => {
@@ -192,7 +193,7 @@ describe('Auth session module', () => {
 
     await endOtherSessions(makeEvent(current), user.id, testOptions)
 
-    expect((await tokenRows()).map(row => row.token)).toEqual([current])
+    expect((await tokenRows()).map(row => row.token)).toEqual([hashSessionToken(current)])
   })
 
   it('reports the last login of many users in one call, null for those who never logged in', async () => {
