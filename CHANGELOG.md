@@ -1,6 +1,58 @@
 # Changelog
 
 
+## v1.54.0
+
+[compare changes](https://github.com/rrd108/nuxt-users/compare/v1.53.6...v1.54.0)
+
+### 🚀 Enhancements
+
+- Protect server routes outside /api with auth.protectedServerPrefixes ([c400a9f](https://github.com/rrd108/nuxt-users/commit/c400a9f))
+- Add auth.roleManagers to control who may assign roles ([71e5a78](https://github.com/rrd108/nuxt-users/commit/71e5a78))
+
+### 🩹 Fixes
+
+- Validate field types in updateUser and bind objects as one value on MySQL ([14fc219](https://github.com/rrd108/nuxt-users/commit/14fc219))
+- Require string email and password on login ([ce12beb](https://github.com/rrd108/nuxt-users/commit/ce12beb))
+- **docs:** Stream the docs build over ssh and stop on any failure ([6e4ce00](https://github.com/rrd108/nuxt-users/commit/6e4ce00))
+- Delete legacy email tokens of inactive users in the purpose migration ([d1f069c](https://github.com/rrd108/nuxt-users/commit/d1f069c))
+- Send private Cache-Control on SSR pages that load the signed-in user ([e7117c2](https://github.com/rrd108/nuxt-users/commit/e7117c2))
+- Send the password reset link to the stored email address ([77b466d](https://github.com/rrd108/nuxt-users/commit/77b466d))
+- Recheck the user after storing a session token and revoke after state changes ([710908a](https://github.com/rrd108/nuxt-users/commit/710908a))
+- Throw from hasAnyUsers on database errors instead of reporting no users ([bd95a20](https://github.com/rrd108/nuxt-users/commit/bd95a20))
+- Match users by the exact email address, not by database collation ([02cb202](https://github.com/rrd108/nuxt-users/commit/02cb202))
+- Ship no default SMTP server and log undelivered links only outside production ([689ef21](https://github.com/rrd108/nuxt-users/commit/689ef21))
+- Link Google logins only to accounts with a verified email address ([6b89370](https://github.com/rrd108/nuxt-users/commit/6b89370))
+- Delete the user's passkeys on a password reset ([a9dbfab](https://github.com/rrd108/nuxt-users/commit/a9dbfab))
+- Check HEAD and OPTIONS like GET, refuse TRACE, and answer CORS preflights in the middleware ([ef0bcf2](https://github.com/rrd108/nuxt-users/commit/ef0bcf2))
+- Require the current password to change the email address and notify the previous address ([d496a22](https://github.com/rrd108/nuxt-users/commit/d496a22))
+- Confirm a registration only with the password chosen at registration ([473768b](https://github.com/rrd108/nuxt-users/commit/473768b))
+- Store session tokens as SHA-256 hashes ([d6f99a1](https://github.com/rrd108/nuxt-users/commit/d6f99a1))
+
+### 📖 Documentation
+
+- Rewrite rate limiting for nuxt-api-shield v2 and cover all auth endpoints ([cf60d49](https://github.com/rrd108/nuxt-users/commit/cf60d49))
+- Remove unsupported options from the advanced configuration examples ([98edfe6](https://github.com/rrd108/nuxt-users/commit/98edfe6))
+- Describe the user API's path-based access correctly and fix the role examples ([7c8862b](https://github.com/rrd108/nuxt-users/commit/7c8862b))
+- Describe configuration precedence as it works, and warn when both sources set an auth list ([b442c20](https://github.com/rrd108/nuxt-users/commit/b442c20))
+
+### 🏡 Chore
+
+- **release:** Read the npm token from the environment instead of the command line ([7b6b8bf](https://github.com/rrd108/nuxt-users/commit/7b6b8bf))
+
+### ✅ Tests
+
+- Type the hasAnyUsers failure mock ([f565152](https://github.com/rrd108/nuxt-users/commit/f565152))
+- Account for the session recheck in the Google callback test ([1740dbe](https://github.com/rrd108/nuxt-users/commit/1740dbe))
+
+### 🤖 CI
+
+- Pin corepack and nypm versions and use a read-only GITHUB_TOKEN ([979fd38](https://github.com/rrd108/nuxt-users/commit/979fd38))
+
+### ❤️ Contributors
+
+- Rrd108 ([@rrd108](https://github.com/rrd108))
+
 ## v1.53.6
 
 [compare changes](https://github.com/rrd108/nuxt-users/compare/v1.53.5...v1.53.6)
