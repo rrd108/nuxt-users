@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 26
       - run: npm i -g --force corepack@0.37.0 && corepack enable
       - name: Install dependencies
         run: npx nypm@0.6.12 i
@@ -50,7 +50,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 26
       - run: npm i -g --force corepack@0.37.0 && corepack enable
       - name: Install dependencies
         run: npx nypm@0.6.12 i
