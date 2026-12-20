@@ -193,7 +193,7 @@ export const confirmUserEmail = async (
   // Activate the user
   await db.sql`
     UPDATE {${usersTable}}
-    SET active = true, updated_at = CURRENT_TIMESTAMP
+    SET active = true, email_verified_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
     WHERE email = ${email}
   `
 

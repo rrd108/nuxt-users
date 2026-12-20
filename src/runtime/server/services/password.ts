@@ -1,5 +1,5 @@
 import { createTransport } from 'nodemailer'
-import { findUserByEmail, updateUserPassword, revokeUserTokens } from '../utils'
+import { findUserByEmail, updateUserPassword, revokeUserTokens, useDb } from '../utils'
 import { escapeHtml } from '../utils/escape-html'
 import { isMailerConfigured, reportUndeliveredLink } from '../utils/mailer-configured'
 import { issueEmailToken, consumeEmailToken, EMAIL_TOKEN_TTL_HOURS } from '../utils/email-token'
@@ -119,6 +119,10 @@ export const resetPassword = async (
 
   // Update user's password
   await updateUserPassword(email, newPassword, options)
+
+  // The reset link was sent to this address, so its owner has just proven it
+  const db = await useDb(options)
+  await db.sql`UPDATE {${options.tables.users}} SET email_verified_at = CURRENT_TIMESTAMP WHERE email = ${email}`
 
   // Log out every existing session: whoever had access before the reset must not keep it
   const user = await findUserByEmail(email, options)

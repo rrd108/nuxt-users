@@ -80,6 +80,14 @@ export async function generateSecurePassword(): Promise<string> {
   return await bcrypt.hash(`OAUTH_${randomBytes}`, 10)
 }
 
+/** Google login found a local account with the same address that it may not link to */
+export class GoogleLinkRefusedError extends Error {
+  constructor() {
+    super('The local account with this email has no verified address; log in with the password first')
+    this.name = 'GoogleLinkRefusedError'
+  }
+}
+
 /**
  * Find or create user from Google OAuth data
  */
@@ -125,6 +133,13 @@ export async function findOrCreateGoogleUser(
   // Only the very same address links: a collation-equal look-alike must not take over the account
   const sameAddressUser = userResult.rows.find(row => sameEmail(row.email, googleUser.email))
   if (sameAddressUser) {
+    // Link only to an account whose owner has proven this address: an unconfirmed registration or an
+    // address changed without proof may belong to someone else, who would keep access to the account
+    const verifiedAt = (sameAddressUser as User & { email_verified_at?: string | Date | null }).email_verified_at
+    if (!sameAddressUser.active || !verifiedAt) {
+      throw new GoogleLinkRefusedError()
+    }
+
     // User exists with same email, link Google account
     const user = sameAddressUser
 
@@ -152,7 +167,7 @@ export async function findOrCreateGoogleUser(
   await db.sql`
     INSERT INTO {${usersTable}} (
       email, name, password, role, google_id, profile_picture, 
-      active, created_at, updated_at
+      active, email_verified_at, created_at, updated_at
     ) VALUES (
       ${googleUser.email}, 
       ${googleUser.name}, 
@@ -161,6 +176,7 @@ export async function findOrCreateGoogleUser(
       ${googleUser.id},
       ${googleUser.picture || null},
       true,
+      CURRENT_TIMESTAMP,
       CURRENT_TIMESTAMP,
       CURRENT_TIMESTAMP
     )

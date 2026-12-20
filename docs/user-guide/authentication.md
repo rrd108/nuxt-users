@@ -863,7 +863,7 @@ The Google OAuth authentication flow works as follows:
 4. **Process OAuth response** → Module exchanges code for user info and verifies email
 5. **Find or create user** → Module checks if user exists:
    - Existing Google user → Update profile picture if changed
-   - Existing user by email → Link Google account automatically
+   - Existing user by email → Link Google account automatically, if that account's email is verified
    - New user + `allowAutoRegistration: true` → Create new account
    - New user + `allowAutoRegistration: false` → Reject with error
 6. **Set authentication cookie** → User is logged in with persistent session (30 days by default)
@@ -885,6 +885,8 @@ When a user with an existing account (created via traditional registration) logs
 - ✅ User's `google_id` is saved for future logins
 - ✅ Profile picture is added/updated
 - ✅ User can now log in with either password or Google
+
+The link is made only when the local account is active and its current email address is verified (`email_verified_at`): it was confirmed after registration, proven by a password reset link, or the account was created by an admin, the CLI or Google itself. Changing the email address clears the verification. Otherwise the login is refused with `error=link_not_verified`, so an address someone else registered or switched to cannot capture a Google login; the user logs in with the password (or resets it) and then uses Google.
 
 #### Scenario 3: New User (Controlled by `allowAutoRegistration`)
 
@@ -956,6 +958,7 @@ The OAuth flow handles various error scenarios and redirects to `errorRedirect` 
 - **`oauth_not_configured`**: Missing or invalid Google OAuth configuration (client ID/secret)
 - **`user_not_registered`**: New user attempted login when `allowAutoRegistration: false` (default)
 - **`account_inactive`**: User account exists but is marked as inactive
+- **`link_not_verified`**: A local account has this email, but its address is not verified, so Google is not linked to it
 - **`oauth_failed`**: Google API failures or token exchange errors
 
 Example error handling in your login page:
@@ -972,6 +975,7 @@ const errorMessages = {
   oauth_failed: 'Google authentication failed. Please try again.',
   user_not_registered: 'You are not registered. Please sign up first or contact an administrator.',
   account_inactive: 'Your account is inactive. Please contact support.',
+  link_not_verified: 'Log in with your password first (or reset it), then you can use Google.',
   oauth_not_configured: 'OAuth is not properly configured. Please contact support.'
 }
 

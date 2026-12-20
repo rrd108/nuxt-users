@@ -48,8 +48,8 @@ export const createUser = async (userData: CreateUserParams, options: ModuleOpti
 
   // Insert the new user
   await db.sql`
-    INSERT INTO {${usersTable}} (email, name, password, role, created_at, updated_at)
-    VALUES (${userData.email}, ${userData.name}, ${hashedPassword}, ${role}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    INSERT INTO {${usersTable}} (email, name, password, role, email_verified_at, created_at, updated_at)
+    VALUES (${userData.email}, ${userData.name}, ${hashedPassword}, ${role}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
   `
   // Fetch the created user to return it (especially to get the ID and ensure it was created)
   // Exclude password in the return type
@@ -180,8 +180,14 @@ export const updateUser = async (id: number, userData: Partial<User>, options: M
     })
   }
 
+  // A new address is not verified until its owner proves it (confirmation or a password reset link)
+  const previousEmail = userData.email !== undefined ? (await findUserById(id, options))?.email : undefined
+
   for (const field of fieldsToUpdate) {
     await db.sql`UPDATE {${usersTable}} SET {${field}} = ${userData[field]} WHERE id = ${id}`
+  }
+  if (previousEmail !== undefined && previousEmail !== userData.email) {
+    await db.sql`UPDATE {${usersTable}} SET email_verified_at = NULL WHERE id = ${id}`
   }
 
   // If the user is being deactivated, revoke their sessions and email tokens: an old confirmation link

@@ -144,6 +144,7 @@ It returns the names of the migrations applied by this run, and throws on the fi
 - `add_user_handle_to_passkey_challenges`: Adds `user_handle` to `passkey_challenges`, so a passkey is saved with the WebAuthn user handle its registration sent to the authenticator
 - `add_purpose_to_password_reset_tokens`: Adds `purpose` to `password_reset_tokens`, so a password reset token can never confirm an email. Existing tokens of active users become password reset tokens; those of inactive users are deleted
 - `add_passkey_user_handle_to_users`: Adds `passkey_user_handle` to `users`, the user's WebAuthn user handle, kept when all their passkeys are deleted. Users with passkeys get the handle of their oldest one, the others one on their first passkey registration
+- `add_email_verified_at_to_users`: Adds `email_verified_at` to `users`, the time the current email address was proven (confirmation, password reset, Google, or creation by an admin). Existing active users are marked verified. Google login links only to accounts with a verified address
 
 ### `getAppliedMigrations(options)`
 

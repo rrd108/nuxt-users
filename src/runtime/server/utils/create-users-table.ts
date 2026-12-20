@@ -18,6 +18,7 @@ export const createUsersTable = async (options: ModuleOptions) => {
       role TEXT NOT NULL DEFAULT 'user',
       google_id TEXT UNIQUE,
       profile_picture TEXT,
+      email_verified_at DATETIME,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
@@ -33,6 +34,7 @@ export const createUsersTable = async (options: ModuleOptions) => {
         role VARCHAR(32) NOT NULL DEFAULT 'user',
         google_id VARCHAR(255) UNIQUE,
         profile_picture TEXT,
+        email_verified_at DATETIME NULL,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
       )
@@ -48,11 +50,12 @@ export const createUsersTable = async (options: ModuleOptions) => {
         role VARCHAR(32) NOT NULL DEFAULT 'user',
         google_id VARCHAR(255) UNIQUE,
         profile_picture TEXT,
+        email_verified_at TIMESTAMPTZ NULL,
         created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
       )
     `
   }
 
-  console.log(`[Nuxt Users] DB:Create ${connectorName} Users Table Fields: id, email, name, password, role, google_id, profile_picture, created_at, updated_at ✅`)
+  console.log(`[Nuxt Users] DB:Create ${connectorName} Users Table Fields: id, email, name, password, role, google_id, profile_picture, email_verified_at, created_at, updated_at ✅`)
 }

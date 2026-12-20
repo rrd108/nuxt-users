@@ -146,8 +146,8 @@ describe('Google OAuth Complete Flow Integration', () => {
       // Pre-create existing user
       const hashedPassword = await bcrypt.hash('existing-password', 10)
       await db.sql`
-        INSERT INTO users (email, name, password, role, active)
-        VALUES ('existing@example.com', 'Existing User', ${hashedPassword}, 'admin', true)
+        INSERT INTO users (email, name, password, role, active, email_verified_at)
+        VALUES ('existing@example.com', 'Existing User', ${hashedPassword}, 'admin', true, CURRENT_TIMESTAMP)
       `
 
       const existingUsers = await db.sql`SELECT * FROM users WHERE email = 'existing@example.com'` as { rows: User[] }
@@ -181,6 +181,32 @@ describe('Google OAuth Complete Flow Integration', () => {
       expect(authenticatedUser?.email).toBe('existing@example.com')
       expect(authenticatedUser?.role).toBe('admin')
       expect(authenticatedUser?.google_id).toBe('google-flow-456')
+    })
+  })
+
+  describe('Scenario 2b: Linking needs a verified local address', () => {
+    const googleUser = (email: string) => ({ id: `google-${email}`, email, name: 'G', picture: 'https://example.com/p.jpg', verified_email: true })
+
+    it('refuses to link to an account whose address was never verified', async () => {
+      const hashedPassword = await bcrypt.hash('password', 10)
+      await db.sql`INSERT INTO users (email, name, password, role, active) VALUES ('unverified@example.com', 'U', ${hashedPassword}, 'user', true)`
+      const { findOrCreateGoogleUser, GoogleLinkRefusedError } = await import('../src/runtime/server/utils/google-oauth')
+
+      await expect(findOrCreateGoogleUser(googleUser('unverified@example.com'), testOptions)).rejects.toBeInstanceOf(GoogleLinkRefusedError)
+      const rows = (await db.sql`SELECT google_id FROM users WHERE email = 'unverified@example.com'`).rows as Array<{ google_id: string | null }>
+      expect(rows[0]?.google_id).toBeNull()
+    })
+
+    it('refuses to link after the address was changed, and links again once a reset proves it', async () => {
+      const { createUser, updateUser } = await import('../src/runtime/server/utils/user')
+      const { findOrCreateGoogleUser, GoogleLinkRefusedError } = await import('../src/runtime/server/utils/google-oauth')
+      const created = await createUser({ email: 'owner@example.com', name: 'O', password: 'password123' }, testOptions)
+      await updateUser(created.id, { email: 'changed@example.com' }, testOptions)
+
+      await expect(findOrCreateGoogleUser(googleUser('changed@example.com'), testOptions)).rejects.toBeInstanceOf(GoogleLinkRefusedError)
+
+      await db.sql`UPDATE users SET email_verified_at = CURRENT_TIMESTAMP WHERE id = ${created.id}`
+      expect((await findOrCreateGoogleUser(googleUser('changed@example.com'), testOptions))?.id).toBe(created.id)
     })
   })
 

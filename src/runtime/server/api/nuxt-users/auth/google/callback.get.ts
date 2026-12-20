@@ -9,6 +9,7 @@ import {
   findOrCreateGoogleUser,
   startSession
 } from '../../../../utils'
+import { GoogleLinkRefusedError } from '../../../../utils/google-oauth'
 import { OAUTH_STATE_COOKIE } from '../../../../../constants'
 
 export default defineEventHandler(async (event) => {
@@ -89,6 +90,11 @@ export default defineEventHandler(async (event) => {
     return sendRedirect(event, redirectUrl)
   }
   catch (error) {
+    if (error instanceof GoogleLinkRefusedError) {
+      console.warn('[Nuxt Users] Google OAuth login refused: the matching local account has no verified email')
+      const errorRedirect = options.auth.google?.errorRedirect || '/login?error=link_not_verified'
+      return sendRedirect(event, errorRedirect)
+    }
     console.error('[Nuxt Users] Google OAuth callback error:', error)
     const errorRedirect = options.auth.google?.errorRedirect || '/login?error=oauth_failed'
     return sendRedirect(event, errorRedirect)

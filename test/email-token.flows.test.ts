@@ -100,6 +100,19 @@ describe('Email token flows', () => {
     return tokenFromLastMail(EMAIL)
   }
 
+  it('records the address as verified on email confirmation and on a password reset', async () => {
+    const verifiedAt = async () => ((await db.sql`SELECT email_verified_at FROM {${testOptions.tables.users}} WHERE email = ${EMAIL}`).rows![0] as { email_verified_at: unknown }).email_verified_at
+
+    const confirmToken = await register()
+    expect(await verifiedAt()).toBeNull()
+    expect(await confirmUserEmail(confirmToken, EMAIL, testOptions)).toBe(true)
+    expect(await verifiedAt()).not.toBeNull()
+
+    await db.sql`UPDATE {${testOptions.tables.users}} SET email_verified_at = NULL WHERE email = ${EMAIL}`
+    expect(await resetPassword(await requestReset(), EMAIL, 'NewPassword123!', testOptions)).toBe(true)
+    expect(await verifiedAt()).not.toBeNull()
+  })
+
   it('sends the reset link only to the stored address, not to the address as typed in the request', async () => {
     await createUser({ email: EMAIL, name: 'Email Flows', password: 'Password123!' }, testOptions)
     const typed = EMAIL.toUpperCase()

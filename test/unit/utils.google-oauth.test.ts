@@ -200,10 +200,10 @@ describe('Google OAuth Utilities', () => {
     })
 
     it('should link google_id to existing user with matching email', async () => {
-      // Create user without google_id
+      // Create a user with a verified address but without google_id
       await db.sql`
-        INSERT INTO users (email, name, password, role, active)
-        VALUES ('test@example.com', 'Existing User', 'password', 'user', true)
+        INSERT INTO users (email, name, password, role, active, email_verified_at)
+        VALUES ('test@example.com', 'Existing User', 'password', 'user', true, CURRENT_TIMESTAMP)
       `
 
       const user = await findOrCreateGoogleUser(mockGoogleUser, testOptions)
