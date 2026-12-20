@@ -89,6 +89,7 @@ export default defineNuxtConfig({
       tokenExpiration: 1440, // Token lifetime in minutes
       permissions: {} // Role-based access control
       allowCustomRoles: false // Restrict roles to permissions keys
+      roleManagers: ['admin'] // Roles that may assign roles and edit or delete other role managers
     },
     
     // Token cleanup schedule (cron expression)
@@ -1012,7 +1013,8 @@ const defaults = {
     protectedServerPrefixes: [],
     tokenExpiration: 1440,
     permissions: {},
-    allowCustomRoles: false
+    allowCustomRoles: false,
+    roleManagers: ['admin'] // applied when unset
   },
   passwordValidation: {
     minLength: 8,

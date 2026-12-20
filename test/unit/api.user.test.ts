@@ -164,6 +164,7 @@ describe('User API Routes', () => {
       // @ts-expect-error - mockEvent is a mock object
       mockEvent.path = '/api/nuxt-users/2'
       mockEvent.context.params = { id: '2' }
+      mockFindUserById.mockResolvedValue(regularUser)
     })
 
     it('should update user successfully', async () => {
@@ -214,6 +215,82 @@ describe('User API Routes', () => {
         statusMessage: 'You cannot change your own active status.'
       })
       expect(mockUpdateUser).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('auth.roleManagers', () => {
+    const manager = { ...regularUser, id: 5, role: 'manager' }
+    const admin = { ...regularUser, id: 1, role: 'admin' }
+    const throwingCreateError = () => mockCreateError.mockImplementation((e) => {
+      throw e
+    })
+
+    beforeEach(() => {
+      throwingCreateError()
+      mockEvent.context.params = { id: '2' }
+    })
+
+    it('refuses a role change from a role that is not a role manager, including its own', async () => {
+      mockEvent.context.nuxtUsers = { user: manager }
+      mockFindUserById.mockResolvedValue(manager)
+      mockEvent.context.params = { id: '5' }
+      mockReadBody.mockResolvedValue({ role: 'admin' })
+
+      await expect(userUpdateApiEndpoint.default(mockEvent)).rejects.toMatchObject({ statusCode: 403 })
+      expect(mockUpdateUser).not.toHaveBeenCalled()
+    })
+
+    it('lets a non-manager edit other fields, and send the unchanged role', async () => {
+      mockEvent.context.nuxtUsers = { user: manager }
+      mockFindUserById.mockResolvedValue(regularUser)
+      mockReadBody.mockResolvedValue({ name: 'Renamed', role: 'user' })
+      mockUpdateUser.mockResolvedValue({ ...regularUser, name: 'Renamed' })
+
+      await expect(userUpdateApiEndpoint.default(mockEvent)).resolves.toMatchObject({ user: { name: 'Renamed' } })
+    })
+
+    it('refuses edits and deletes of a role manager by a non-manager', async () => {
+      mockEvent.context.nuxtUsers = { user: manager }
+      mockFindUserById.mockResolvedValue(admin)
+      mockReadBody.mockResolvedValue({ email: 'taken@example.com' })
+
+      await expect(userUpdateApiEndpoint.default(mockEvent)).rejects.toMatchObject({ statusCode: 403 })
+      await expect(userDeleteApiEndpoint.default(mockEvent)).rejects.toMatchObject({ statusCode: 403 })
+      expect(mockUpdateUser).not.toHaveBeenCalled()
+      expect(mockDeleteUser).not.toHaveBeenCalled()
+    })
+
+    it('lets an admin (the default role manager) change roles', async () => {
+      mockEvent.context.nuxtUsers = { user: admin }
+      mockFindUserById.mockResolvedValue(regularUser)
+      mockReadBody.mockResolvedValue({ role: 'admin' })
+      mockUpdateUser.mockResolvedValue({ ...regularUser, role: 'admin' })
+
+      await expect(userUpdateApiEndpoint.default(mockEvent)).resolves.toMatchObject({ user: { role: 'admin' } })
+    })
+
+    it('follows a configured list instead of the default', async () => {
+      mockUseRuntimeConfig.mockReturnValue({ nuxtUsers: { ...testOptions, auth: { ...testOptions.auth, roleManagers: ['manager'] } } })
+      mockEvent.context.nuxtUsers = { user: manager }
+      mockFindUserById.mockResolvedValue(regularUser)
+      mockReadBody.mockResolvedValue({ role: 'manager' })
+      mockUpdateUser.mockResolvedValue({ ...regularUser, role: 'manager' })
+
+      await expect(userUpdateApiEndpoint.default(mockEvent)).resolves.toBeDefined()
+
+      mockEvent.context.nuxtUsers = { user: admin }
+      await expect(userUpdateApiEndpoint.default(mockEvent)).rejects.toMatchObject({ statusCode: 403 })
+    })
+
+    it('lets a non-manager create users only with the default role', async () => {
+      mockEvent.context.nuxtUsers = { user: manager }
+      mockReadBody.mockResolvedValue({ email: 'n@example.com', name: 'New', password: 'Password123!', role: 'admin' })
+      await expect(userCreateApiEndpoint.default(mockEvent)).rejects.toMatchObject({ statusCode: 403 })
+      expect(mockCreateUser).not.toHaveBeenCalled()
+
+      mockReadBody.mockResolvedValue({ email: 'n@example.com', name: 'New', password: 'Password123!', role: 'user' })
+      mockCreateUser.mockResolvedValue({ ...regularUser, id: 9 })
+      await expect(userCreateApiEndpoint.default(mockEvent)).resolves.toBeDefined()
     })
   })
 

@@ -57,6 +57,7 @@ export interface RuntimeModuleOptions {
   auth?: {
     whitelist?: string[]          // Public routes, e.g. ['/register'] login is always public
     protectedServerPrefixes?: string[] // server/routes prefixes outside /api rejected like API routes (401/403); default []
+    roleManagers?: string[]       // Roles that may assign roles and edit/delete other role managers; default ['admin']
     tokenExpiration?: number      // Minutes (default: 1440)
     rememberMeExpiration?: number // Days (default: 30)
     

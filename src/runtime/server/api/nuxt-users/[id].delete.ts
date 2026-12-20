@@ -1,7 +1,8 @@
 import { createError, defineEventHandler } from 'h3'
-import type { ModuleOptions } from 'nuxt-users/utils'
+import type { ModuleOptions, UserWithoutPassword } from 'nuxt-users/utils'
 import { useRuntimeConfig } from '#imports'
-import { deleteUser } from '../../utils'
+import { deleteUser, findUserById } from '../../utils'
+import { assertMayManageUser } from '../../utils/role-managers'
 
 export default defineEventHandler(async (event) => {
   const { nuxtUsers } = useRuntimeConfig()
@@ -15,8 +16,12 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  // Authentication and authorization are handled by middleware
-  // The current user is available via the middleware
+  // Authentication and authorization are handled by middleware; only a role manager may delete a role manager
+  const currentUser = event.context.nuxtUsers?.user as UserWithoutPassword | undefined
+  const target = await findUserById(userId, options)
+  if (target) {
+    assertMayManageUser(currentUser, options, { target })
+  }
 
   try {
     // Delete the user

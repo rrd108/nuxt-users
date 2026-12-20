@@ -1,7 +1,8 @@
 import { createError, defineEventHandler, readBody } from 'h3'
-import type { ModuleOptions } from 'nuxt-users/utils'
+import type { ModuleOptions, UserWithoutPassword } from 'nuxt-users/utils'
 import { useRuntimeConfig } from '#imports'
 import { createUser, USER_EMAIL_ALREADY_EXISTS_MESSAGE } from '../../utils'
+import { assertMayManageUser } from '../../utils/role-managers'
 
 export default defineEventHandler(async (event) => {
   const { nuxtUsers } = useRuntimeConfig()
@@ -21,8 +22,11 @@ export default defineEventHandler(async (event) => {
     })
   }
 
+  // Only a role manager may create a user with a role other than the default
+  assertMayManageUser(event.context.nuxtUsers?.user as UserWithoutPassword | undefined, options, { newRole: body.role })
+
   try {
-    // Create the new user (admin-only endpoint; role is validated against permissions)
+    // Create the new user (role is validated against permissions)
     const newUser = await createUser({
       email: body.email,
       name: body.name,

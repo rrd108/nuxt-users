@@ -47,6 +47,7 @@ export default defineNuxtModule<RuntimeModuleOptions>({
         permissions: runtimeConfigOptions.auth.permissions,
         allowCustomRoles: runtimeConfigOptions.auth.allowCustomRoles,
         protectedServerPrefixes: runtimeConfigOptions.auth.protectedServerPrefixes || [],
+        ...(runtimeConfigOptions.auth.roleManagers && { roleManagers: runtimeConfigOptions.auth.roleManagers }),
         ...(runtimeConfigOptions.auth.google && { google: runtimeConfigOptions.auth.google }),
         ...(runtimeConfigOptions.auth.passkey && { passkey: runtimeConfigOptions.auth.passkey }),
         whitelist: computeAuthWhitelist({

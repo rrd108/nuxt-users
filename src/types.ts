@@ -171,6 +171,13 @@ export interface RuntimeModuleOptions {
      */
     protectedServerPrefixes?: string[]
     /**
+     * Roles that may set or change users' roles (through the user management API), and edit or delete
+     * users who have one of these roles. Other roles may only create users with the default `user` role.
+     * @default ['admin']
+     * @example ['admin', 'manager']
+     */
+    roleManagers?: string[]
+    /**
      * Token expiration time in minutes
      * @default 1440
      */
@@ -296,6 +303,7 @@ export interface ModuleOptions {
   auth: {
     whitelist: string[]
     protectedServerPrefixes?: string[]
+    roleManagers?: string[]
     tokenExpiration: number
     rememberMeExpiration: number
     permissions: Record<string, (string | Permission)[]>

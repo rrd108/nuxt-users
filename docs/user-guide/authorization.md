@@ -208,6 +208,30 @@ npx nuxt-users create-user -e moderator@example.com -n "Moderator User" -p modpa
 
 The default role is `user` if not specified. Role values should match keys in `auth.permissions` unless `auth.allowCustomRoles` is `true` (or permissions are not configured yet).
 
+### Who May Assign Roles
+
+Permissions decide which roles may call the user management API (`POST`, `PATCH` and `DELETE /api/nuxt-users/...`). Who may give out roles is a separate, explicit setting, `auth.roleManagers`, which defaults to `['admin']`:
+
+```ts
+nuxtUsers: {
+  auth: {
+    permissions: {
+      admin: ['*'],
+      manager: [{ path: '/api/nuxt-users/*', methods: ['GET', 'POST', 'PATCH'] }]
+    },
+    roleManagers: ['admin'] // the default: only admins assign roles
+  }
+}
+```
+
+Only a role in this list may:
+
+- set or change a user's `role` (a request from another role that changes it gets `403`; sending the user's current role is fine),
+- create a user with a role other than the default `user`,
+- edit or delete a user whose role is in the list.
+
+So in the example above a manager can create and edit ordinary users, but cannot make anyone (including themselves) an admin, and cannot change or delete an admin. The CLI (`nuxt-users create-user -r ...`) runs with server access and is not affected. An app without an `admin` role has no role managers until it sets this option.
+
 ## Listing Public and Protected Routes
 
 To check your `whitelist` and `permissions` against what your app actually serves, run from the project root:

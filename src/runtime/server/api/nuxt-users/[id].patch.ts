@@ -3,6 +3,7 @@ import type { ModuleOptions, UserWithoutPassword } from 'nuxt-users/utils'
 import { useRuntimeConfig } from '#imports'
 import { updateUser, findUserById } from '../../utils'
 import { notifyEmailChanged } from '../../services/email-change'
+import { assertMayManageUser } from '../../utils/role-managers'
 
 export default defineEventHandler(async (event) => {
   const { nuxtUsers } = useRuntimeConfig()
@@ -33,9 +34,15 @@ export default defineEventHandler(async (event) => {
     })
   }
 
+  const target = await findUserById(userId, options)
+  if (!target) {
+    throw createError({ statusCode: 404, statusMessage: 'Error updating user: User not found.' })
+  }
+  assertMayManageUser(currentUser, options, { target, newRole: body.role })
+
   try {
     // Update the user, and tell the previous address when the email changed
-    const previousEmail = body.email !== undefined ? (await findUserById(userId, options))?.email : undefined
+    const previousEmail = body.email !== undefined ? target.email : undefined
     const updatedUser = await updateUser(userId, body, options)
     if (previousEmail && updatedUser.email !== previousEmail) {
       await notifyEmailChanged(previousEmail, updatedUser.email, options)
