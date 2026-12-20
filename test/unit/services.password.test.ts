@@ -51,6 +51,8 @@ describe('Password Service', () => {
 
     testOptions = {
       ...defaultOptions,
+      // The default ships no SMTP host; these tests mock nodemailer and need one set
+      mailer: { ...defaultOptions.mailer!, host: 'smtp.test.local', auth: { user: 'u', pass: 'p' } },
     }
 
     vi.mocked(findUserByEmail).mockResolvedValue(testUser)

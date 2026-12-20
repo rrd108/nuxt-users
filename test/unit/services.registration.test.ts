@@ -50,6 +50,8 @@ describe('Registration Service', () => {
 
     testOptions = {
       ...defaultOptions,
+      // The default ships no SMTP host; these tests mock nodemailer and need one set
+      mailer: { ...defaultOptions.mailer!, host: 'smtp.test.local', auth: { user: 'u', pass: 'p' } },
       passwordValidation: {
         minLength: 8,
         requireUppercase: true,

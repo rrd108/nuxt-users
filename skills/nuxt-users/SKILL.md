@@ -66,7 +66,7 @@ All options live under `nuxtUsers` in `nuxt.config.ts`.
 | Database | `connector.options` | `path` (SQLite), or `host`, `port`, `user`, `password`, `database` (MySQL/PostgreSQL) |
 | API | `apiBasePath` | Default `'/api/nuxt-users'` |
 | Tables | `tables.users`, `tables.personalAccessTokens`, `tables.passwordResetTokens`, `tables.passkeys`, `tables.passkeyChallenges`, `tables.migrations` | Custom table names |
-| Mailer | `mailer` | Nodemailer config for password reset emails |
+| Mailer | `mailer` | Nodemailer config for password reset and confirmation emails. No default SMTP host: without `mailer.host` nothing is sent (links are logged outside production) |
 | URLs | `siteUrl` | Public app URL for links in emails (e.g. `'https://example.com'`). Required in production; the Host header is only trusted in development |
 | URLs | `passwordResetUrl`, `emailConfirmationUrl` | Paths for redirects |
 | Auth | `auth.whitelist` | Public routes (e.g. `['/register']`); `/login` is always public |

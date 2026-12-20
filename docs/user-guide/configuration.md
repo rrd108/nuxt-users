@@ -497,6 +497,10 @@ Configure email settings to enable password reset functionality:
 
 > **Important**: You must configure `mailer.defaults.from` to set the sender email address. Without this, emails will be sent from `"Nuxt Users Module" <noreply@example.com>`.
 
+### Without a Mailer
+
+The module ships no SMTP server. Until you set `mailer.host`, registration and password reset send no email: outside production the link is logged to the server console instead, so you can try the flows locally. In production nothing is logged but an error.
+
 ### Development Setup (Ethereal Email)
 
 For testing during development:
@@ -990,12 +994,12 @@ const defaults = {
     passwordResetTokens: 'password_reset_tokens'
   },
   mailer: {
-    host: 'smtp.ethereal.email',
+    host: '', // no mail is sent until you set a host
     port: 587,
     secure: false,
     auth: {
-      user: 'user@ethereal.email',
-      pass: 'password'
+      user: '',
+      pass: ''
     },
     defaults: {
       from: '"Nuxt Users Module" <noreply@example.com>'

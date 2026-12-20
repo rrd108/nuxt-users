@@ -16,13 +16,15 @@ export const defaultOptions: ModuleOptions = {
     passkeys: 'passkeys',
     passkeyChallenges: 'passkey_challenges',
   },
+  // No SMTP server by default: until the app sets a host, no mail is sent (the link is logged outside production).
+  // The keys exist so NUXT_NUXT_USERS_MAILER_* env vars can override them
   mailer: {
-    host: 'smtp.ethereal.email',
+    host: '',
     port: 587,
     secure: false,
     auth: {
-      user: 'user@ethereal.email',
-      pass: 'password',
+      user: '',
+      pass: '',
     },
     defaults: {
       from: '"Nuxt Users Module" <noreply@example.com>',

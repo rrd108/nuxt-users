@@ -144,4 +144,30 @@ describe('Mail delivery over SMTP', () => {
     expect(data).toContain('Hi New User,')
     expect(data).toContain(`${BASE_URL}/api/nuxt-users/confirm-email?token=plain-token&email=new%40example.com`)
   })
+
+  it('ships no SMTP server by default', () => {
+    expect(defaultOptions.mailer?.host).toBe('')
+    expect(JSON.stringify(defaultOptions.mailer)).not.toMatch(/ethereal/i)
+  })
+
+  it('sends nothing without a mailer host, and logs the link only outside production', async () => {
+    const noMailer = { ...options, mailer: { ...options.mailer!, host: '' } }
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const previousEnv = process.env.NODE_ENV
+    try {
+      await sendPasswordResetLink('user@example.com', noMailer, BASE_URL)
+      expect(warn.mock.calls.flat().join(' ')).toContain('token=plain-token')
+
+      process.env.NODE_ENV = 'production'
+      await sendConfirmationEmail('new@example.com', 'New User', 'plain-token', noMailer, BASE_URL)
+      expect(error.mock.calls.flat().join(' ')).not.toContain('plain-token')
+      expect(received).toHaveLength(0)
+    }
+    finally {
+      process.env.NODE_ENV = previousEnv
+      warn.mockRestore()
+      error.mockRestore()
+    }
+  })
 })

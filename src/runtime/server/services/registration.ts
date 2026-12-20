@@ -2,6 +2,7 @@ import { createTransport } from 'nodemailer'
 import bcrypt from 'bcrypt'
 import { findUserByEmail, useDb, USER_EMAIL_ALREADY_EXISTS_MESSAGE } from '../utils'
 import { escapeHtml } from '../utils/escape-html'
+import { isMailerConfigured, reportUndeliveredLink } from '../utils/mailer-configured'
 import { issueEmailToken, consumeEmailToken, EMAIL_TOKEN_TTL_HOURS } from '../utils/email-token'
 import { validatePassword, getPasswordValidationOptions } from 'nuxt-users/utils'
 import type { ModuleOptions, UserWithoutPassword } from 'nuxt-users/utils'
@@ -99,8 +100,19 @@ export const sendConfirmationEmail = async (
   options: ModuleOptions,
   baseUrl?: string
 ): Promise<void> => {
-  if (!options.mailer) {
-    console.error('[Nuxt Users] Mailer configuration is missing. Cannot send confirmation email.')
+  // Construct the confirmation URL
+  const appBaseUrl = baseUrl || 'http://localhost:3000'
+  const confirmationUrl = new URL(`${options.apiBasePath}/confirm-email`, appBaseUrl)
+  confirmationUrl.searchParams.set('token', token)
+  confirmationUrl.searchParams.set('email', email)
+
+  const confirmationLink = confirmationUrl.toString()
+  // name is user-supplied: escape everything interpolated into the HTML body
+  const safeName = escapeHtml(name)
+  const safeLink = escapeHtml(confirmationLink)
+
+  if (!isMailerConfigured(options)) {
+    reportUndeliveredLink('confirmation', email, confirmationLink)
     return
   }
 
@@ -113,17 +125,6 @@ export const sendConfirmationEmail = async (
       pass: options.mailer.auth.pass,
     },
   })
-
-  // Construct the confirmation URL
-  const appBaseUrl = baseUrl || 'http://localhost:3000'
-  const confirmationUrl = new URL(`${options.apiBasePath}/confirm-email`, appBaseUrl)
-  confirmationUrl.searchParams.set('token', token)
-  confirmationUrl.searchParams.set('email', email)
-
-  const confirmationLink = confirmationUrl.toString()
-  // name is user-supplied: escape everything interpolated into the HTML body
-  const safeName = escapeHtml(name)
-  const safeLink = escapeHtml(confirmationLink)
 
   try {
     await transporter.sendMail({

@@ -1,6 +1,7 @@
 import { createTransport } from 'nodemailer'
 import { findUserByEmail, updateUserPassword, revokeUserTokens } from '../utils'
 import { escapeHtml } from '../utils/escape-html'
+import { isMailerConfigured, reportUndeliveredLink } from '../utils/mailer-configured'
 import { issueEmailToken, consumeEmailToken, EMAIL_TOKEN_TTL_HOURS } from '../utils/email-token'
 import type { ModuleOptions } from 'nuxt-users/utils'
 
@@ -34,10 +35,18 @@ export const sendPasswordResetLink = async (
   const storedEmail = user.email
   const token = await issueEmailToken(storedEmail, 'password_reset', options)
 
-  // Send email
-  if (!options.mailer) {
-    console.error('[Nuxt Users] Mailer configuration is missing. Cannot send password reset email.')
-    // Potentially throw an error or handle this case based on application requirements
+  // Construct the complete password reset URL with token and email
+  // Use the provided baseUrl, or fall back to a sensible default for development
+  const appBaseUrl = baseUrl || 'http://localhost:3000'
+  const resetUrl = new URL(options.passwordResetUrl, appBaseUrl)
+  resetUrl.searchParams.set('token', token)
+  resetUrl.searchParams.set('email', storedEmail)
+
+  const resetLink = resetUrl.toString()
+  const safeLink = escapeHtml(resetLink)
+
+  if (!isMailerConfigured(options)) {
+    reportUndeliveredLink('password reset', storedEmail, resetLink)
     return
   }
 
@@ -50,16 +59,6 @@ export const sendPasswordResetLink = async (
       pass: options.mailer.auth.pass,
     },
   })
-
-  // Construct the complete password reset URL with token and email
-  // Use the provided baseUrl, or fall back to a sensible default for development
-  const appBaseUrl = baseUrl || 'http://localhost:3000'
-  const resetUrl = new URL(options.passwordResetUrl, appBaseUrl)
-  resetUrl.searchParams.set('token', token)
-  resetUrl.searchParams.set('email', storedEmail)
-
-  const resetLink = resetUrl.toString()
-  const safeLink = escapeHtml(resetLink)
 
   try {
     await transporter.sendMail({
