@@ -63,9 +63,13 @@ const rows: Row[] = [
   ['/api/posts', 'POST', admin, 'protected', undefined, true],
   ['/dashboard', 'GET', anonymous, 'protected', undefined, false],
   ['/dashboard', 'GET', stranger, 'protected', undefined, false],
-  // safe methods pass for any signed-in role, never for anonymous visitors
-  ['/dashboard', 'OPTIONS', viewer, 'protected', undefined, true],
+  // HEAD and OPTIONS need the GET permission, TRACE is never allowed
+  ['/dashboard', 'OPTIONS', viewer, 'protected', undefined, false],
+  ['/dashboard', 'HEAD', viewer, 'protected', undefined, false],
   ['/dashboard', 'OPTIONS', anonymous, 'protected', undefined, false],
+  ['/posts/1', 'HEAD', editor, 'protected', undefined, true],
+  ['/posts/1', 'OPTIONS', editor, 'protected', undefined, true],
+  ['/posts/1', 'TRACE', admin, 'protected', undefined, false],
 
   // the query string and hash are ignored: a dot there must not make a route look static
   ['/api/nuxt-users?x=.', 'GET', anonymous, 'protected', undefined, false],

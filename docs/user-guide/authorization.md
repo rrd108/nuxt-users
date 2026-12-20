@@ -84,7 +84,7 @@ permissions: {
 ```
 
 :::info NOTE
-Requests using safe, non-modifying methods like `OPTIONS` and `HEAD` are always allowed and bypass permission checks.
+`HEAD` and `OPTIONS` requests need the same permission as `GET` on the path, because a route without its own handler for them runs its `GET` (or method-less) handler. `TRACE` is always refused. A CORS preflight (an `OPTIONS` request with `Origin` and `Access-Control-Request-Method` headers) to a protected path is answered with `204 No Content` by the middleware itself, without running a handler; add your CORS headers with route rules or your own middleware.
 :::
 
 #### Exact Paths

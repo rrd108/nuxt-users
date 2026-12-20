@@ -57,10 +57,15 @@ export const hasPermission = (
   method: string,
   permissions: Record<string, (string | Permission)[]>
 ): boolean => {
-  // Always allow safe, non-data-modifying methods
-  const safeMethods = ['OPTIONS', 'HEAD', 'TRACE']
-  if (safeMethods.includes(method.toUpperCase())) {
-    return true
+  // HEAD and OPTIONS run the same handler as GET when a route has no handler of their own, and their
+  // responses can carry its data: they need the GET permission. TRACE is never allowed.
+  // (A CORS preflight never reaches this check: the server middleware answers it.)
+  const upperMethod = method.toUpperCase()
+  if (upperMethod === 'TRACE') {
+    return false
+  }
+  if (upperMethod === 'HEAD' || upperMethod === 'OPTIONS') {
+    method = 'GET'
   }
 
   // If no permissions are configured, deny access (whitelist approach)

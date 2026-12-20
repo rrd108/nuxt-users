@@ -1,4 +1,4 @@
-import { defineEventHandler } from 'h3'
+import { defineEventHandler, getRequestHeader, setResponseStatus } from 'h3'
 import { useRuntimeConfig } from '#imports'
 import { readSessionToken, getSessionUser, handleUnauthenticatedRequest, handleInvalidToken, handleUnauthorizedRequest } from '../utils'
 import { isApiPath, resolveAccess } from '../../utils/route-access'
@@ -19,6 +19,13 @@ export default defineEventHandler(async (event) => {
   if (anonymous.allowed) {
     console.debug(`[Nuxt Users] authorization: public (${anonymous.reason}): ${path} (${event.method})`)
     return
+  }
+
+  // A CORS preflight carries no cookie and must not run a handler: answer it here, with no data.
+  // Any other OPTIONS request is checked like GET below
+  if (event.method === 'OPTIONS' && getRequestHeader(event, 'origin') && getRequestHeader(event, 'access-control-request-method')) {
+    setResponseStatus(event, 204)
+    return ''
   }
 
   // ============================================

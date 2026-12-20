@@ -74,10 +74,13 @@ describe('Permissions Utils', () => {
       expect(hasPermission('guest', '/profile', 'GET', permissions)).toBe(false)
     })
 
-    it('should always allow safe methods like OPTIONS and HEAD', () => {
-      expect(hasPermission('guest', '/any/path', 'OPTIONS', permissions)).toBe(true)
-      expect(hasPermission('user', '/api/users/1', 'HEAD', permissions)).toBe(true)
-      expect(hasPermission('manager', '/api/users/1', 'OPTIONS', {})).toBe(true) // even with no permissions
+    it('checks HEAD and OPTIONS like GET, and never allows TRACE', () => {
+      expect(hasPermission('guest', '/any/path', 'OPTIONS', permissions)).toBe(false)
+      expect(hasPermission('user', '/api/users/1', 'HEAD', permissions)).toBe(false)
+      expect(hasPermission('manager', '/api/users/1', 'OPTIONS', {})).toBe(false)
+      expect(hasPermission('manager', '/api/users/123', 'HEAD', permissions)).toBe(true)
+      expect(hasPermission('user', '/profile', 'OPTIONS', permissions)).toBe(true)
+      expect(hasPermission('admin', '/profile', 'TRACE', permissions)).toBe(false)
     })
 
     describe('String-based permissions (backward compatibility)', () => {

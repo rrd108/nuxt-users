@@ -6,12 +6,15 @@ const mockDefineEventHandler = vi.fn(handler => handler)
 const mockGetCookie = vi.fn()
 const mockCreateError = vi.fn()
 const mockSendRedirect = vi.fn()
+const mockSetResponseStatus = vi.fn()
 
 vi.mock('h3', () => ({
   defineEventHandler: mockDefineEventHandler,
   getCookie: mockGetCookie,
   createError: mockCreateError,
-  sendRedirect: mockSendRedirect
+  sendRedirect: mockSendRedirect,
+  setResponseStatus: mockSetResponseStatus,
+  getRequestHeader: (event: { headers?: Record<string, string> }, name: string) => event.headers?.[name]
 }))
 
 vi.mock('#imports', () => ({
@@ -58,6 +61,26 @@ describe('Auth Server Middleware', () => {
 
     // Mock defineEventHandler to return the handler function
     mockDefineEventHandler.mockImplementation(handler => handler)
+  })
+
+  describe('CORS preflight', () => {
+    it('answers a preflight to a protected API path with 204 and runs no handler', async () => {
+      const event = { path: '/api/admin/report', method: 'OPTIONS', headers: { 'origin': 'https://app.example.com', 'access-control-request-method': 'GET' } } as unknown as H3Event
+      const result = await serverAuthMiddleware.default(event)
+
+      expect(result).toBe('')
+      expect(mockSetResponseStatus).toHaveBeenCalledWith(event, 204)
+      expect(mockGetCookie).not.toHaveBeenCalled()
+    })
+
+    it('checks a plain OPTIONS request like GET', async () => {
+      const { handleUnauthenticatedRequest } = await import('../../src/runtime/server/utils')
+      const event = { path: '/api/admin/report', method: 'OPTIONS' } as unknown as H3Event
+      await serverAuthMiddleware.default(event)
+
+      expect(mockSetResponseStatus).not.toHaveBeenCalled()
+      expect(handleUnauthenticatedRequest).toHaveBeenCalled()
+    })
   })
 
   describe('Basic Authentication', () => {
