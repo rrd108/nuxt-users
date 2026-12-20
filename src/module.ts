@@ -3,6 +3,7 @@ import { defu } from 'defu'
 import type { ModuleOptions, RuntimeModuleOptions, NuxtUsersMigratedContext } from './types'
 import { defaultOptions } from './default-options'
 import { computeAuthWhitelist } from './auth-whitelist'
+import { describeMergedAuthLists } from './config-list-merge'
 
 export { defaultOptions } from './default-options'
 
@@ -25,6 +26,14 @@ export default defineNuxtModule<RuntimeModuleOptions>({
     // Exclude connector from defaults to prevent mixing MySQL/PostgreSQL with SQLite settings
     const { connector: _defaultConnector, ...defaultsWithoutConnector } = defaultOptions
     const runtimeConfigOptions = defu(nuxt.options.runtimeConfig.nuxtUsers || {}, options, defaultsWithoutConnector) as ModuleOptions
+
+    // defu adds lists together: warn when both sources set a security list, so nobody relies on one replacing the other
+    for (const message of describeMergedAuthLists(
+      (nuxt.options.runtimeConfig.nuxtUsers as unknown as ModuleOptions | undefined)?.auth,
+      (options as unknown as ModuleOptions).auth
+    )) {
+      console.warn(`[Nuxt Users] ${message}`)
+    }
 
     // Ensure locale defaults are set (defu should handle this, but ensure it's present)
     if (!runtimeConfigOptions.locale) {

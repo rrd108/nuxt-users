@@ -221,23 +221,24 @@ NUXT_NUXT_USERS_MAILER_DEFAULTS_FROM="My App <noreply@myapp.com>"
 
 When both configurations are present, the precedence is:
 
-1. **Top-level `nuxtUsers`** (highest priority)
-2. **Runtime config `runtimeConfig.nuxtUsers`**
+1. **Runtime config `runtimeConfig.nuxtUsers`** (highest priority; also where `NUXT_NUXT_USERS_*` environment variables land)
+2. **Top-level `nuxtUsers`** (module options)
 3. **Default values** (lowest priority)
+
+Single values (numbers, strings, booleans) are taken from the highest-priority source that sets them. **Lists are added together, not replaced**: `auth.whitelist`, `auth.protectedServerPrefixes`, `auth.roleManagers` and each role's list in `auth.permissions` contain the entries of both sources. So you cannot narrow a list set in one source from the other; set each list in one place only. When both sources set one of these lists, the module logs a `[Nuxt Users]` warning at startup that names the entries from each source.
 
 ```ts
 // Both configurations can coexist
 export default defineNuxtConfig({
   modules: ['nuxt-users'],
-  
-  // This takes precedence
+
   nuxtUsers: {
     auth: {
-      tokenExpiration: 60 // This overrides runtime config
+      tokenExpiration: 60, // overridden by runtimeConfig below
+      whitelist: ['/about']
     }
   },
-  
-  // This is merged with defaults and overridden by top-level
+
   runtimeConfig: {
     nuxtUsers: {
       connector: {
@@ -248,7 +249,8 @@ export default defineNuxtConfig({
         }
       },
       auth: {
-        tokenExpiration: 120 // This gets overridden
+        tokenExpiration: 120, // this one is used
+        whitelist: ['/pricing'] // the whitelist is ['/pricing', '/about'], and a startup warning says so
       }
     }
   }
