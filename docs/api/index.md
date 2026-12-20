@@ -451,7 +451,7 @@ For more details on configuring authorization, see the [Authorization Guide](/us
 
 When using these API endpoints in production:
 
-- Implement rate limiting to prevent abuse
+- Rate limit the login, password and registration endpoints, see [Rate Limiting](/user-guide/authentication#rate-limiting-recommended)
 - Use HTTPS for all authentication-related requests
 - Ensure proper CORS configuration for cross-origin requests
 - Monitor for suspicious authentication patterns

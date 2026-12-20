@@ -519,21 +519,12 @@ export default defineNuxtConfig({
     // Security settings
     auth: {
       tokenExpiration: 480, // 8 hours for high-security applications
-      maxLoginAttempts: 3,
-      lockoutDuration: 900, // 15 minutes lockout after failed attempts
       requireEmailVerification: true,
       sessionTimeout: 30, // Auto-logout after 30 minutes of inactivity
       
       // IP-based restrictions
       allowedIPs: process.env.ALLOWED_IPS?.split(',') || [],
       blockedIPs: process.env.BLOCKED_IPS?.split(',') || [],
-      
-      // Rate limiting
-      rateLimit: {
-        windowMs: 15 * 60 * 1000, // 15 minutes
-        max: 5, // Limit each IP to 5 requests per windowMs
-        message: 'Too many login attempts, please try again later'
-      }
     },
     
     // Audit logging
@@ -843,7 +834,7 @@ With these advanced configurations, you can:
 
 ✅ **Security Hardened**
 - [ ] Strong password policies
-- [ ] Rate limiting enabled
+- [ ] Rate limiting enabled ([nuxt-api-shield](/user-guide/authentication#rate-limiting-recommended))
 - [ ] Audit logging configured
 - [ ] Two-factor authentication (optional)
 

@@ -480,65 +480,58 @@ The authentication system includes several security features:
 
 ### Rate Limiting (Recommended)
 
-For production deployments, we strongly recommend using [nuxt-api-shield](https://github.com/rrd108/nuxt-api-shield) to protect authentication endpoints from brute force attacks:
+nuxt-users has no built-in rate limiter. For production we recommend [nuxt-api-shield](https://github.com/rrd108/nuxt-api-shield) (v2 or later) in front of the endpoints that check passwords or send emails. It counts requests per IP address and answers `429 Too Many Requests` once an IP goes over the limit.
 
 ```bash
-# Install the rate limiting module
 npx nuxi module add nuxt-api-shield
 ```
 
-Configure rate limiting in your `nuxt.config.ts`:
-
 ```ts
+// nuxt.config.ts
 export default defineNuxtConfig({
   modules: ['nuxt-users', 'nuxt-api-shield'],
-  
-  nuxtUsers: {
-    // ... your nuxt-users config
-  },
-  
-  apiShield: {
-    maxRequests: 5,        // 5 login attempts per duration
-    duration: 60000,       // 1 minute window
-    banDuration: 300000,   // 5 minute ban for violators
-    delay: 1000,           // 1 second delay on banned IPs
+
+  nuxtApiShield: {
+    // Used by every rule below that does not set its own values. All times are in seconds.
+    limit: { max: 10, duration: 60, ban: 600 },
+
     routes: [
-      '/api/nuxt-users/session',           // Protect login endpoint
-      '/api/nuxt-users/password/forgot',   // Protect password reset requests  
-      '/api/nuxt-users/password/reset'     // Protect password reset completion
+      // Login (POST) and logout (DELETE) share this counter
+      { path: '/api/nuxt-users/session', max: 5, duration: 60, ban: 900 },
+
+      // Change password: limits wrong current-password guesses with a stolen session
+      { path: '/api/nuxt-users/password', max: 5, duration: 300, ban: 1800 },
+
+      // These send an email on every successful request
+      { path: '/api/nuxt-users/register', max: 3, duration: 600, ban: 3600 },
+      { path: '/api/nuxt-users/password/forgot', max: 3, duration: 600, ban: 3600 },
+
+      { path: '/api/nuxt-users/password/reset', max: 5, duration: 300, ban: 1800 },
+
+      // Only with auth.passkey: one passkey login is two requests (options + verify)
+      { path: '/api/nuxt-users/passkey/login', max: 10, duration: 60, ban: 900 },
     ],
-    log: true // Enable logging for monitoring
-  }
+  },
+
+  nitro: {
+    // Counters and bans. Without this they live in memory and are lost on restart.
+    storage: {
+      shield: { driver: 'fs', base: '.shield' },
+    },
+  },
 })
 ```
 
-This configuration provides:
-- **Brute force protection**: Limits login attempts per IP
-- **Automatic IP banning**: Temporarily blocks malicious IPs
-- **Password reset protection**: Prevents abuse of reset functionality
-- **Configurable thresholds**: Adjustable for your security needs
-- **Monitoring**: Logs for security analysis
+Things to know about this setup:
 
-### Advanced Rate Limiting
+- **Only the listed routes are protected.** As soon as `routes` has an entry, nuxt-api-shield ignores every other path, so the rest of your API is not limited by this config. Add `'/api'` to the list if you want a global limit as well.
+- **Each rule has its own counter per IP.** A rule covers its path and everything below it, and the longest matching rule wins. So `/api/nuxt-users/password` only counts password changes, because `password/forgot` and `password/reset` have rules of their own. `passkey/login` covers both `passkey/login/options` and `passkey/login/verify`.
+- **A ban covers every protected route.** An IP banned for too many logins is also refused on registration and password reset until the ban ends. Routes that are not in `routes` stay reachable.
+- **Limits are per IP.** People behind one office or mobile network share a counter, so don't set `max` too low on login. And a per-IP limit does not stop someone using many IPs, for example to send a lot of password-reset emails to one address.
+- **Behind a proxy or CDN**, turn on `security.trustXForwardedFor`, or every visitor looks like the proxy's IP and one of them can get everyone banned. With more than one server instance, use Redis storage. Both are described in the [nuxt-api-shield README](https://github.com/rrd108/nuxt-api-shield#behind-a-proxy-or-cdn).
+- **Custom `apiBasePath`**: change the paths above to match. nuxt-api-shield only handles paths under `/api/`, so a base path outside `/api` cannot be protected by it.
 
-For different security levels on different endpoints:
-
-```ts
-apiShield: {
-  routes: {
-    '/api/nuxt-users/session': {
-      maxRequests: 5,      // Stricter limit for login
-      duration: 60000,     // 1 minute
-      banDuration: 600000  // 10 minute ban
-    },
-    '/api/nuxt-users/password/forgot': {
-      maxRequests: 3,      // Very strict for password reset
-      duration: 300000,    // 5 minute window
-      banDuration: 1800000 // 30 minute ban
-    }
-  }
-}
-```
+The other endpoints don't need a rule of their own: `confirm-email` checks a long random token, and the remaining routes need a signed-in user.
 
 ## Server-Side Authentication
 
@@ -1155,7 +1148,7 @@ The login endpoints are whitelisted automatically when `auth.passkey` is set. Th
 
 1. **Use HTTPS**: Always use HTTPS in production to protect credentials in transit
 2. **Strong passwords**: Enforce strong password policies for your users
-3. **Rate limiting**: Use nuxt-api-shield to protect authentication endpoints
+3. **Rate limiting**: Use nuxt-api-shield to protect the login, password and registration endpoints, see [Rate Limiting](#rate-limiting-recommended)
 4. **Token expiration**: Set reasonable expiration times (default: 24 hours)
 5. **Secure storage**: Never store authentication tokens in localStorage or sessionStorage
 6. **Input validation**: Validate all user inputs on both client and server
