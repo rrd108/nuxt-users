@@ -1,0 +1,2 @@
+# Used only by the release scripts: npm reads the token from the environment, so it never appears in a command line
+//registry.npmjs.org/:_authToken=${NPM_TOKEN}
