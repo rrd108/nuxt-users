@@ -68,7 +68,8 @@ describe('Forgot Password API Route', () => {
     mockEvent = {
       context: {
         nuxtUsers: testOptions
-      }
+      },
+      waitUntil: vi.fn()
     } as unknown as H3Event
 
     // Mock defineEventHandler to return the handler function
@@ -222,77 +223,50 @@ describe('Forgot Password API Route', () => {
     })
   })
 
-  it('should return 500 when sendPasswordResetLink throws an error', async () => {
-    const validEmail = 'test@example.com'
+  it('answers without waiting for the email to be sent', async () => {
+    mockReadBody.mockResolvedValue({ email: 'test@example.com' })
+    const waitUntil = vi.fn()
+    mockEvent.waitUntil = waitUntil
+    // A mail server that never answers
+    const sending = new Promise<void>(() => {})
+    mockSendPasswordResetLink.mockReturnValue(sending)
 
-    // Mock readBody to return valid email
-    mockReadBody.mockResolvedValue({ email: validEmail })
+    const result = await forgotPasswordApiEndpoint.default(mockEvent)
 
-    // Mock sendPasswordResetLink to throw an error
-    const mockError = new Error('Database connection failed')
-    mockSendPasswordResetLink.mockRejectedValue(mockError)
+    expect(result).toEqual({ message: 'If a user with that email exists, a password reset link has been sent.' })
+    // Serverless hosts keep the request alive until the mail is sent
+    expect(waitUntil).toHaveBeenCalledTimes(1)
+  }, 1000)
 
-    // Mock createError to throw an error
-    mockCreateError.mockImplementation(({ statusCode, statusMessage }) => {
-      const error = new Error(statusMessage) as Error & { statusCode: number, statusMessage: string }
-      error.statusCode = statusCode
-      error.statusMessage = statusMessage
-      throw error
-    })
+  it.each([
+    ['an Error', new Error('Database connection failed')],
+    ['something else', 'Some string error']
+  ])('gives the same answer when sending fails with %s', async (_kind, failure) => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    mockReadBody.mockResolvedValue({ email: 'test@example.com' })
+    mockSendPasswordResetLink.mockRejectedValue(failure)
 
-    try {
-      await forgotPasswordApiEndpoint.default(mockEvent)
-    }
-    catch (error: unknown) {
-      expect(error).toBeInstanceOf(Error)
-      const h3Error = error as Error & { statusCode: number, statusMessage: string }
-      expect(h3Error.statusCode).toBe(500)
-      expect(h3Error.statusMessage).toBe('An internal server error occurred.')
-    }
+    const result = await forgotPasswordApiEndpoint.default(mockEvent)
 
-    // Verify readBody was called
-    expect(mockReadBody).toHaveBeenCalledWith(mockEvent)
-    expect(mockSendPasswordResetLink).toHaveBeenCalledWith(validEmail, testOptions, 'http://localhost:3000')
-    expect(mockCreateError).toHaveBeenCalledWith({
-      statusCode: 500,
-      statusMessage: 'An internal server error occurred.'
-    })
+    expect(result).toEqual({ message: 'If a user with that email exists, a password reset link has been sent.' })
+    await vi.waitFor(() => expect(logged).toHaveBeenCalled())
+    logged.mockRestore()
   })
 
-  it('should return 500 when sendPasswordResetLink throws non-Error object', async () => {
-    const validEmail = 'test@example.com'
+  it('returns 500 for every email when siteUrl is missing in production', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.stubEnv('NODE_ENV', 'production')
+    mockReadBody.mockResolvedValue({ email: 'test@example.com' })
+    mockCreateError.mockImplementation(error => Object.assign(new Error(error.statusMessage), error))
 
-    // Mock readBody to return valid email
-    mockReadBody.mockResolvedValue({ email: validEmail })
-
-    // Mock sendPasswordResetLink to throw a non-Error object
-    mockSendPasswordResetLink.mockRejectedValue('Some string error')
-
-    // Mock createError to throw an error
-    mockCreateError.mockImplementation(({ statusCode, statusMessage }) => {
-      const error = new Error(statusMessage) as Error & { statusCode: number, statusMessage: string }
-      error.statusCode = statusCode
-      error.statusMessage = statusMessage
-      throw error
-    })
-
-    try {
-      await forgotPasswordApiEndpoint.default(mockEvent)
-    }
-    catch (error: unknown) {
-      expect(error).toBeInstanceOf(Error)
-      const h3Error = error as Error & { statusCode: number, statusMessage: string }
-      expect(h3Error.statusCode).toBe(500)
-      expect(h3Error.statusMessage).toBe('An internal server error occurred.')
-    }
-
-    // Verify readBody was called
-    expect(mockReadBody).toHaveBeenCalledWith(mockEvent)
-    expect(mockSendPasswordResetLink).toHaveBeenCalledWith(validEmail, testOptions, 'http://localhost:3000')
-    expect(mockCreateError).toHaveBeenCalledWith({
+    await expect(forgotPasswordApiEndpoint.default(mockEvent)).rejects.toMatchObject({
       statusCode: 500,
       statusMessage: 'An internal server error occurred.'
     })
+    expect(mockSendPasswordResetLink).not.toHaveBeenCalled()
+
+    vi.unstubAllEnvs()
+    logged.mockRestore()
   })
 
   it('should handle email with special characters', async () => {

@@ -76,6 +76,7 @@ All options live under `nuxtUsers` in `nuxt.config.ts`.
 | Auth | `auth.permissions` | Role → paths (e.g. `admin: ['*']`, `user: ['/profile']`). Keys are the predefined roles. |
 | Auth | `auth.roleManagers` | Roles that may set or change users' roles and edit or delete other role managers; default `['admin']`. Others get 403 for a role change, and may create users only with the default `user` role |
 | Auth | `auth.allowCustomRoles` | Default `false`. When `true`, create/update APIs and `NUsersUserForm` accept roles not listed in `permissions`. Empty `permissions` (bootstrap) already accepts any role. |
+| Auth | `auth.hideExistingEmails` | Default `false`: registering an existing email fails with "already exists". When `true`, new and existing emails get the same `{ message }` response (no `user`) and the existing owner is notified by email |
 | Auth | `auth.google` | Google OAuth: `clientId`, `clientSecret`, `callbackUrl`, etc. |
 | Auth | `auth.passkey` | Passkey (WebAuthn) login, additive and off unless set (`{}` = dev defaults). `rpId`, `origins` (default from `siteUrl`; required in production, the server refuses to start without them or siteUrl), `rpName`, `userVerification`. Users add passkeys from a signed-in session; no passkey-only signup |
 | Password | `passwordValidation` | `minLength`, `requireUppercase`, `requireLowercase`, `requireNumbers`, `requireSpecialChars`, `preventCommonPasswords` |

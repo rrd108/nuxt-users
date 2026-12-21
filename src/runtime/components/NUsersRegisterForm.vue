@@ -34,6 +34,8 @@ interface Props {
 }
 
 interface Emits {
+  // With auth.hideExistingEmails there is no user at runtime. The type stays strict so that typed handlers
+  // of apps without that option keep compiling
   (e: 'success', data: { user: Omit<UserWithoutPassword, 'active'>, message: string }): void
   (e: 'error', error: string): void
   (e: 'submit', data: RegistrationFormData): void

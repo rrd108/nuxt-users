@@ -338,7 +338,7 @@ The password reset system includes several security measures:
 - **Inactive users get no link**: Deactivated users and users who have not confirmed their email receive no reset email, so a reset cannot reopen their account
 - **Clean slate**: A successful reset logs out every session and deletes every passkey of the user, so whoever had access before (a stolen session, or a passkey an intruder added) loses it. The user registers their passkeys again
 - **Verified address**: A successful reset marks the email address as verified, since the link was sent to it
-- **No user enumeration**: Same response for existing, non-existing and inactive emails
+- **No user enumeration**: Same response for existing, non-existing and inactive emails. The email is sent after the response, so neither the response time nor a mail server failure reveals whether a user exists; failures are only logged on the server
 - **Professional email templates**: Clear instructions and security warnings
 
 ## Email Template

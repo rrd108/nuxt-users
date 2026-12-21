@@ -51,9 +51,23 @@ describe('API: Registration', async () => {
     })
 
     expect(response.user).toBeDefined()
-    expect(response.user.email).toBe(uniqueEmail)
-    expect(response.user.name).toBe('Test User')
+    expect(response.user?.email).toBe(uniqueEmail)
+    expect(response.user?.name).toBe('Test User')
     expect(response.message).toContain('Please check your email')
+  })
+
+  it('says that an email is already registered when auth.hideExistingEmails is off', async () => {
+    const body = {
+      email: `test-${Date.now()}-${Math.random().toString(36).slice(2, 11)}@example.com`,
+      name: 'Test User',
+      password: 'testpass123'
+    }
+    await $fetch('/api/nuxt-users/register', { method: 'POST', body })
+
+    await expect($fetch('/api/nuxt-users/register', { method: 'POST', body })).rejects.toMatchObject({
+      statusCode: 400,
+      statusMessage: 'A user with this email already exists'
+    })
   })
 
   it('should reject registration with invalid email', async () => {
@@ -91,7 +105,7 @@ describe('API: Registration', async () => {
     })
 
     expect(response.user).toBeDefined()
-    expect(response.user.role).toBe('user')
+    expect(response.user?.role).toBe('user')
   })
 
   it('only leads to the password step on GET, and refuses an invalid token on POST', async () => {

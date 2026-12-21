@@ -5,6 +5,9 @@ import { useRuntimeConfig } from '#imports'
 import { useDb, startSession } from '../../../utils'
 import { sameEmail } from '../../../utils/same-email'
 
+// Hash of a discarded random value, with the same cost factor as stored passwords
+const UNKNOWN_USER_HASH = '$2b$10$Y1b.QzzH1hZedp.Whcrcl.wb7OTiIGdF1LI/VmInhFHMBik5oTihm'
+
 export default defineEventHandler(async (event) => {
   const body = await readBody(event)
   const { email, password, rememberMe } = body
@@ -25,17 +28,11 @@ export default defineEventHandler(async (event) => {
   const userResult = await db.sql`SELECT * FROM {${usersTable}} WHERE email = ${email}` as { rows: User[] }
 
   const user = userResult.rows.find(row => sameEmail(row.email, email))
-  if (!user) {
-    throw createError({
-      statusCode: 401,
-      statusMessage: 'Invalid email or password',
-    })
-  }
 
-  const storedPassword = user.password
-  const passwordMatch = await bcrypt.compare(password, storedPassword)
+  // Compare even when the email is unknown: skipping it would answer faster and reveal which emails have accounts
+  const passwordMatch = await bcrypt.compare(password, user?.password ?? UNKNOWN_USER_HASH)
 
-  if (!passwordMatch) {
+  if (!user || !passwordMatch) {
     throw createError({
       statusCode: 401,
       statusMessage: 'Invalid email or password',

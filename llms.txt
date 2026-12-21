@@ -60,6 +60,7 @@ export interface RuntimeModuleOptions {
     roleManagers?: string[]       // Roles that may assign roles and edit/delete other role managers; default ['admin']
     tokenExpiration?: number      // Minutes (default: 1440)
     rememberMeExpiration?: number // Days (default: 30)
+    hideExistingEmails?: boolean  // Registration answers an existing email like a new one ({ message } only) and emails its owner; default false
     
     // Role-based permissions
     // Example: { admin: ['*'], user: ['/profile'] }

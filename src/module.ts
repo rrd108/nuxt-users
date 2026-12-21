@@ -63,6 +63,7 @@ export default defineNuxtModule<RuntimeModuleOptions>({
         rememberMeExpiration: runtimeConfigOptions.auth.rememberMeExpiration,
         permissions: runtimeConfigOptions.auth.permissions,
         allowCustomRoles: runtimeConfigOptions.auth.allowCustomRoles,
+        hideExistingEmails: runtimeConfigOptions.auth.hideExistingEmails ?? false,
         protectedServerPrefixes: runtimeConfigOptions.auth.protectedServerPrefixes || [],
         ...(runtimeConfigOptions.auth.roleManagers && { roleManagers: runtimeConfigOptions.auth.roleManagers }),
         ...(runtimeConfigOptions.auth.google && { google: runtimeConfigOptions.auth.google }),

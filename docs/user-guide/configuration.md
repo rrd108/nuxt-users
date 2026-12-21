@@ -89,6 +89,7 @@ export default defineNuxtConfig({
       tokenExpiration: 1440, // Token lifetime in minutes
       permissions: {} // Role-based access control
       allowCustomRoles: false // Restrict roles to permissions keys
+      hideExistingEmails: false // true: registration does not reveal that an email is already registered
       roleManagers: ['admin'] // Roles that may assign roles and edit or delete other role managers
     },
     
@@ -680,6 +681,23 @@ Permission formats:
 - `'/path/*'` - Path and all sub-paths
 - `{ path: '/api/*', methods: ['GET', 'POST'] }` - Specific HTTP methods
 
+### Hiding existing emails on registration
+
+By default, registering an email that already has a user fails with `A user with this email already exists`. That is helpful to users, but lets anyone find out which emails are registered. To hide it:
+
+```ts
+nuxtUsers: {
+  auth: {
+    whitelist: ['/register'],
+    hideExistingEmails: true // default: false
+  }
+}
+```
+
+A new and an existing email then get the same response, `{ message }` without `user`, and take a similar time. The owner of an existing email is told by email that they are already registered, so configure a [mailer](#email-configuration). Mail is sent after the response.
+
+The option can also be set with `NUXT_NUXT_USERS_AUTH_HIDE_EXISTING_EMAILS=true`. Login and forgot-password never reveal whether an email has a user, whatever this option says. Combine all three with [rate limiting](./authentication.md#rate-limiting-recommended).
+
 ## Password Validation
 
 Configure password strength requirements:
@@ -1018,6 +1036,7 @@ const defaults = {
     tokenExpiration: 1440,
     permissions: {},
     allowCustomRoles: false,
+    hideExistingEmails: false,
     roleManagers: ['admin'] // applied when unset
   },
   passwordValidation: {

@@ -38,11 +38,12 @@ Register a new user account with email confirmation.
 - `400 Bad Request`: Missing required fields (email, name, password)
 - `400 Bad Request`: Invalid email format
 - `400 Bad Request`: Password validation failed
-- `400 Bad Request`: User with this email already exists
+- `400 Bad Request`: User with this email already exists (not with `auth.hideExistingEmails`)
 
 **Notes:**
 - User account is created in inactive state
 - Confirmation email is sent automatically
+- With `auth.hideExistingEmails: true` the response is only `{ message }`, the same for a new and an existing email, and the owner of an existing email is notified by email
 - Password must meet strength requirements
 - Requires `/register` to be in the auth whitelist
 - Automatically whitelists `/confirm-email` route
@@ -402,7 +403,7 @@ Send a password reset link to the user's email.
 ```
 
 **Notes:**
-- Always returns success message for security reasons
+- Always returns the same message, without waiting for the email to be sent. Sending failures are only logged on the server
 - Token expires after 1 hour
 
 ### Reset Password

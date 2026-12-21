@@ -267,6 +267,8 @@ export default defineNuxtConfig({
 }
 ```
 
+An email that already has a user is rejected with `400` and `A user with this email already exists`. Set [`auth.hideExistingEmails`](./configuration.md#hiding-existing-emails-on-registration) to answer it like a new one: the response is then only `{ message }`, and the owner is notified by email.
+
 ### Email Confirmation
 
 Confirming takes two steps, so that only the person who registered can activate the account:

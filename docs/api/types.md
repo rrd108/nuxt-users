@@ -142,6 +142,7 @@ interface RuntimeModuleOptions {
     rememberMeExpiration?: number
     permissions?: Record<string, (string | Permission)[]>
     allowCustomRoles?: boolean
+    hideExistingEmails?: boolean
     google?: GoogleOAuthOptions
     passkey?: PasskeyOptions // { rpId?, rpName?, origins?, userVerification? }
   }
@@ -259,6 +260,7 @@ interface ModuleOptions {
     rememberMeExpiration: number
     permissions: Record<string, (string | Permission)[]>
     allowCustomRoles: boolean
+    hideExistingEmails?: boolean
     google?: GoogleOAuthOptions
   }
   passwordValidation: {

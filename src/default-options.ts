@@ -42,6 +42,7 @@ export const defaultOptions: ModuleOptions = {
     rememberMeExpiration: 30,
     permissions: {},
     allowCustomRoles: false,
+    hideExistingEmails: false,
   },
   passwordValidation: {
     minLength: 8,

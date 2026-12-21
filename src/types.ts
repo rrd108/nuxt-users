@@ -205,6 +205,13 @@ export interface RuntimeModuleOptions {
      */
     allowCustomRoles?: boolean
     /**
+     * Registration answers an email that already has a user like a new one, and notifies its owner by email.
+     * The response then holds only `message`, never `user`.
+     * When false (default), registering an existing email fails with an "already exists" error.
+     * @default false
+     */
+    hideExistingEmails?: boolean
+    /**
      * Google OAuth configuration
      * Enable Google OAuth login/registration
      */
@@ -312,6 +319,13 @@ export interface ModuleOptions {
      * @default false
      */
     allowCustomRoles: boolean
+    /**
+     * Registration answers an email that already has a user like a new one, and notifies its owner by email.
+     * The response then holds only `message`, never `user`.
+     * When false (default), registering an existing email fails with an "already exists" error.
+     * @default false
+     */
+    hideExistingEmails?: boolean
     google?: GoogleOAuthOptions
     passkey?: PasskeyOptions
   }

@@ -161,6 +161,21 @@ describe('Email token flows', () => {
     }
   })
 
+  it('gives the same result for an address that only the database takes for an existing one (auth.hideExistingEmails)', async () => {
+    const options = { ...testOptions, auth: { ...testOptions.auth, hideExistingEmails: true } }
+    const background: Array<Promise<void>> = []
+    const tryRegister = (email: string) => registerUser(
+      { email, name: 'Email Flows', password: 'Password123!' }, options, BASE_URL, work => background.push(work)
+    )
+
+    const forNew = await tryRegister(EMAIL)
+    // MySQL collations ignore accents: its unique index refuses this address, the other databases accept it
+    const forLookAlike = await tryRegister(EMAIL.replace('i', 'ì'))
+    await Promise.all(background)
+
+    expect(forLookAlike).toEqual(forNew)
+  })
+
   describe('expiry uses the database clock (issue #220)', () => {
     it('accepts a fresh password reset token when Node is ahead of the database time zone', async () => {
       process.env.TZ = NODE_AHEAD_OF_DB

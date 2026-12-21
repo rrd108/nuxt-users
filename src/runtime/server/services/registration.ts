@@ -5,7 +5,7 @@ import { escapeHtml } from '../utils/escape-html'
 import { isMailerConfigured, reportUndeliveredLink } from '../utils/mailer-configured'
 import { issueEmailToken, consumeEmailToken, checkEmailToken, EMAIL_TOKEN_TTL_HOURS } from '../utils/email-token'
 import { validatePassword, getPasswordValidationOptions } from 'nuxt-users/utils'
-import type { ModuleOptions, UserWithoutPassword } from 'nuxt-users/utils'
+import type { ModuleOptions, User, UserWithoutPassword } from 'nuxt-users/utils'
 
 const TOKEN_EXPIRATION_HOURS = EMAIL_TOKEN_TTL_HOURS.email_confirmation
 
@@ -15,17 +15,39 @@ interface RegistrationData {
   password: string
 }
 
+type RegisteredUser = Omit<UserWithoutPassword, 'active'>
+
+interface RegistrationResult {
+  /** Not set with `auth.hideExistingEmails`: it would tell a new email from an existing one */
+  user?: RegisteredUser
+  message: string
+}
+
+const createMailTransport = ({ host, port, secure, auth }: NonNullable<ModuleOptions['mailer']>) =>
+  createTransport({ host, port, secure, auth: { user: auth.user, pass: auth.pass } })
+
+/** Keeps work going after the response is sent, e.g. `event.waitUntil` */
+type RunInBackground = (work: Promise<void>) => void
+
+const REGISTRATION_MESSAGE = 'Registration successful! Please check your email to confirm your account.'
+
 /**
- * Creates a new user with email confirmation required
+ * Creates a new user with email confirmation required.
+ *
+ * With `auth.hideExistingEmails` a new and an existing email get the same result after the same work,
+ * and the mail to either is sent in the background.
  */
 export const registerUser = async (
   userData: RegistrationData,
   options: ModuleOptions,
-  baseUrl?: string
-): Promise<{ user: Omit<UserWithoutPassword, 'active'>, message: string }> => {
+  baseUrl?: string,
+  runInBackground: RunInBackground = () => {}
+): Promise<RegistrationResult> => {
+  const hideExistingEmails = options.auth.hideExistingEmails === true
+
   // Check if user already exists
   const existingUser = await findUserByEmail(userData.email, options)
-  if (existingUser) {
+  if (existingUser && !hideExistingEmails) {
     throw new Error(USER_EMAIL_ALREADY_EXISTS_MESSAGE)
   }
 
@@ -36,11 +58,56 @@ export const registerUser = async (
     throw new Error(`Password validation failed: ${passwordValidation.errors.join(', ')}`)
   }
 
+  // Hash the password. Also done for an existing email, which would otherwise answer faster
+  const hashedPassword = await bcrypt.hash(userData.password, 10)
+
+  if (!hideExistingEmails) {
+    const user = await createUnconfirmedUser(userData, hashedPassword, options)
+    await startEmailConfirmation(userData, options, baseUrl)
+    return { user, message: REGISTRATION_MESSAGE }
+  }
+
+  const owner = existingUser ?? await createUnlessTaken(userData, hashedPassword, options)
+  runInBackground((owner
+    ? sendExistingUserEmail(owner, options, baseUrl)
+    : startEmailConfirmation(userData, options, baseUrl)
+  ).catch((error: unknown) => {
+    console.error('[Nuxt Users] Could not finish the registration in the background:', error)
+  }))
+  return { message: REGISTRATION_MESSAGE }
+}
+
+/**
+ * Creates the user, or returns the one whose email made the database refuse it, as its error would reveal that user.
+ * Happens when another request registered the email in the meantime, or when the database takes a look-alike
+ * for the same address (MySQL collations ignore accents), which findUserByEmail does not.
+ */
+const createUnlessTaken = async (
+  userData: RegistrationData,
+  hashedPassword: string,
+  options: ModuleOptions
+): Promise<User | null> => {
+  try {
+    await createUnconfirmedUser(userData, hashedPassword, options)
+    return null
+  }
+  catch (error) {
+    const db = await useDb(options)
+    const { rows } = await db.sql`SELECT * FROM {${options.tables.users}} WHERE email = ${userData.email}` as { rows: User[] }
+    if (!rows[0]) {
+      throw error
+    }
+    return rows[0]
+  }
+}
+
+const createUnconfirmedUser = async (
+  userData: RegistrationData,
+  hashedPassword: string,
+  options: ModuleOptions
+): Promise<RegisteredUser> => {
   const db = await useDb(options)
   const usersTable = options.tables.users
-
-  // Hash the password
-  const hashedPassword = await bcrypt.hash(userData.password, 10)
 
   // Create user as inactive
   await db.sql`
@@ -64,6 +131,21 @@ export const registerUser = async (
     throw new Error('Failed to retrieve created user.')
   }
 
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    created_at: user.created_at instanceof Date ? user.created_at.toISOString() : user.created_at,
+    updated_at: user.updated_at instanceof Date ? user.updated_at.toISOString() : user.updated_at
+  }
+}
+
+const startEmailConfirmation = async (
+  userData: RegistrationData,
+  options: ModuleOptions,
+  baseUrl?: string
+): Promise<void> => {
   const confirmationToken = await issueEmailToken(userData.email, 'email_confirmation', options)
 
   // Send confirmation email
@@ -76,18 +158,44 @@ export const registerUser = async (
     // In test environments or when email is misconfigured, we still want to return success
     // The user was created successfully, just the email sending failed
   }
+}
 
-  return {
-    user: {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      created_at: user.created_at instanceof Date ? user.created_at.toISOString() : user.created_at,
-      updated_at: user.updated_at instanceof Date ? user.updated_at.toISOString() : user.updated_at
-    },
-    message: 'Registration successful! Please check your email to confirm your account.'
+/**
+ * Tells the owner of an email that someone tried to register it again.
+ * Contains nothing from the registration request, so it cannot carry a stranger's text.
+ */
+const sendExistingUserEmail = async (
+  user: User,
+  options: ModuleOptions,
+  baseUrl?: string
+): Promise<void> => {
+  if (!isMailerConfigured(options)) {
+    console.warn(`[Nuxt Users] No mailer configured (nuxtUsers.mailer.host): the existing user email to ${user.email} was not sent.`)
+    return
   }
+
+  const site = baseUrl || 'http://localhost:3000'
+  const intro = `Someone tried to register at ${site} with this email address, but it already has a user.`
+  const advice = user.active
+    ? 'If it was you, log in with your existing password, or use the "forgot password" option to set a new one.'
+    : 'If it was you, you cannot log in at the moment. If you have not confirmed your email address yet, use the link in the confirmation email you received earlier. Otherwise, contact the site.'
+  const ignore = 'If it was not you, you can ignore this email. Nothing has changed.'
+
+  const transporter = createMailTransport(options.mailer)
+
+  await transporter.sendMail({
+    from: options.mailer.defaults?.from || '"Nuxt Users" <noreply@example.com>',
+    to: user.email,
+    subject: 'You are already registered',
+    text: [intro, advice, ignore].join('\n\n'),
+    html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h2>You are already registered</h2>
+          ${[intro, advice, ignore].map(line => `<p>${escapeHtml(line)}</p>`).join('\n          ')}
+        </div>
+      `,
+  })
+  console.log(`[Nuxt Users] Existing user email sent to ${user.email}`)
 }
 
 /**
@@ -116,15 +224,7 @@ export const sendConfirmationEmail = async (
     return
   }
 
-  const transporter = createTransport({
-    host: options.mailer.host,
-    port: options.mailer.port,
-    secure: options.mailer.secure,
-    auth: {
-      user: options.mailer.auth.user,
-      pass: options.mailer.auth.pass,
-    },
-  })
+  const transporter = createMailTransport(options.mailer)
 
   try {
     await transporter.sendMail({

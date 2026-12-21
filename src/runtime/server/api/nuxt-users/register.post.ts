@@ -45,7 +45,8 @@ export default defineEventHandler(async (event) => {
         password: body.password
       },
       options,
-      baseUrl
+      baseUrl,
+      work => event.waitUntil(work)
     )
 
     return result

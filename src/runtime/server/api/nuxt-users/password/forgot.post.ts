@@ -22,7 +22,12 @@ export default defineEventHandler(async (event) => {
     // Never trust the Host header in production: it would let an attacker point reset links to their own domain
     const baseUrl = getSiteUrl(event, options)
 
-    await sendPasswordResetLink(email, options, baseUrl)
+    // Not awaited: only an active user's email takes the time to issue a token and send mail,
+    // so waiting (or failing) would reveal which emails have accounts
+    event.waitUntil(sendPasswordResetLink(email, options, baseUrl).catch((error: unknown) => {
+      console.error('[Nuxt Users] Could not send the password reset link:', error)
+    }))
+
     // Always return a success-like message to prevent email enumeration
     return { message: 'If a user with that email exists, a password reset link has been sent.' }
   }

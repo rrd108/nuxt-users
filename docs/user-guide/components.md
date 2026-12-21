@@ -134,7 +134,7 @@ const handleRegistrationError = (error) => {
 
 | Event | Payload | Description |
 |-------|---------|-------------|
-| `success` | `{ user: User, message: string }` | Emitted when registration is successful |
+| `success` | `{ user: User, message: string }` | Emitted when registration is successful. With `auth.hideExistingEmails` on, `user` is `undefined` (the event type does not show this) |
 | `error` | `string` | Emitted when registration fails |
 | `submit` | `RegistrationFormData` | Emitted when form is submitted |
 

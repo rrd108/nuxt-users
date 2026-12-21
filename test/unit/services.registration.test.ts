@@ -101,6 +101,92 @@ describe('Registration Service', () => {
       expect(useDb).not.toHaveBeenCalled()
     })
 
+    describe('with auth.hideExistingEmails', () => {
+      const existingUser = {
+        id: 1,
+        email: 'owner@example.com',
+        name: 'Existing User',
+        password: 'hashed-password',
+        role: 'user',
+        active: true,
+        created_at: '2024-01-01T00:00:00.000Z',
+        updated_at: '2024-01-01T00:00:00.000Z',
+      }
+      let hidingOptions: ModuleOptions
+
+      beforeEach(() => {
+        hidingOptions = { ...testOptions, auth: { ...testOptions.auth, hideExistingEmails: true } }
+        mockSql.mockResolvedValue({ rows: [{ ...existingUser, email: registrationData.email }] })
+      })
+
+      it('gives the same result for a new and an existing email', async () => {
+        const forNew = await registerUser(registrationData, hidingOptions, 'https://app.example.com')
+
+        vi.mocked(findUserByEmail).mockResolvedValue(existingUser)
+        const forExisting = await registerUser(registrationData, hidingOptions, 'https://app.example.com')
+
+        expect(forNew).toEqual({ message: expect.stringContaining('Please check your email') })
+        expect(forExisting).toEqual(forNew)
+      })
+
+      it('rejects a weak password the same way for a new and an existing email', async () => {
+        const weak = { ...registrationData, password: 'weak' }
+        const forNew = await registerUser(weak, hidingOptions).catch((error: unknown) => error)
+
+        vi.mocked(findUserByEmail).mockResolvedValue(existingUser)
+        const forExisting = await registerUser(weak, hidingOptions).catch((error: unknown) => error)
+
+        expect(forNew).toMatchObject({ message: expect.stringContaining('Password validation failed') })
+        expect(forExisting).toEqual(forNew)
+      })
+
+      it('tells the owner of an existing email, at the stored address and without the submitted name', async () => {
+        vi.mocked(findUserByEmail).mockResolvedValue(existingUser)
+
+        await registerUser({ ...registrationData, name: 'Injected text' }, hidingOptions, 'https://app.example.com')
+
+        await vi.waitFor(() => expect(mockSendMail).toHaveBeenCalledTimes(1))
+        const mail = mockSendMail.mock.calls[0]![0]
+        expect(mail.to).toBe('owner@example.com')
+        expect(mail.text).toContain('already')
+        expect(mail.text).toContain('https://app.example.com')
+        expect(JSON.stringify(mail)).not.toContain('Injected text')
+        expect(issueEmailToken).not.toHaveBeenCalled()
+      })
+
+      it('does not send a user who cannot log in to their password', async () => {
+        vi.mocked(findUserByEmail).mockResolvedValue({ ...existingUser, active: false })
+
+        await registerUser(registrationData, hidingOptions, 'https://app.example.com')
+
+        await vi.waitFor(() => expect(mockSendMail).toHaveBeenCalledTimes(1))
+        const { text } = mockSendMail.mock.calls[0]![0]
+        // Unconfirmed or deactivated: the text has to be right for both
+        expect(text).toContain('If you have not confirmed your email address yet')
+        expect(text).toContain('contact the site')
+        expect(text).not.toContain('forgot password')
+      })
+
+      it('does not wait for the mail server, for a new or an existing email', async () => {
+        mockSendMail.mockReturnValue(new Promise(() => {}))
+        const background = vi.fn()
+
+        await registerUser(registrationData, hidingOptions, 'https://app.example.com', background)
+        vi.mocked(findUserByEmail).mockResolvedValue(existingUser)
+        await registerUser(registrationData, hidingOptions, 'https://app.example.com', background)
+
+        expect(background).toHaveBeenCalledTimes(2)
+      }, 2000)
+
+      it('gives the same result when another request registers the email first', async () => {
+        mockSql.mockRejectedValueOnce(new Error('UNIQUE constraint failed: users.email'))
+
+        const result = await registerUser(registrationData, hidingOptions, 'https://app.example.com')
+
+        expect(result).toEqual({ message: expect.stringContaining('Please check your email') })
+      })
+    })
+
     it('should create an inactive user, store a token, and send a confirmation email', async () => {
       mockSql
         .mockResolvedValueOnce({ rows: [] })
@@ -123,10 +209,10 @@ describe('Registration Service', () => {
       )
 
       expect(result.message).toContain('Please check your email')
-      expect(result.user.email).toBe(registrationData.email)
-      expect(result.user.name).toBe(registrationData.name)
-      expect(result.user.role).toBe('user')
-      expect(result.user.created_at).toBe('2024-01-01T00:00:00.000Z')
+      expect(result.user?.email).toBe(registrationData.email)
+      expect(result.user?.name).toBe(registrationData.name)
+      expect(result.user?.role).toBe('user')
+      expect(result.user?.created_at).toBe('2024-01-01T00:00:00.000Z')
       expect(result.user).not.toHaveProperty('active')
       expect(issueEmailToken).toHaveBeenCalledWith(registrationData.email, 'email_confirmation', testOptions)
       expect(mockSendMail).toHaveBeenCalledTimes(1)
@@ -160,7 +246,7 @@ describe('Registration Service', () => {
         'https://app.example.com',
       )
 
-      expect(result.user.email).toBe(registrationData.email)
+      expect(result.user?.email).toBe(registrationData.email)
       expect(issueEmailToken).toHaveBeenCalledTimes(1)
       expect(mockSendMail).toHaveBeenCalledTimes(1)
     })
