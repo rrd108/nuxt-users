@@ -1,6 +1,23 @@
 # Changelog
 
 
+## v1.54.1
+
+[compare changes](https://github.com/rrd108/nuxt-users/compare/v1.54.0...v1.54.1)
+
+### 🩹 Fixes
+
+- **docs:** Deploy as the site's own ssh user and keep backups in private/ ([65a8668](https://github.com/rrd108/nuxt-users/commit/65a8668))
+- Save the password an admin sets in the user edit form ([4fb27d1](https://github.com/rrd108/nuxt-users/commit/4fb27d1))
+- Submit every password form with method="post" ([738531c](https://github.com/rrd108/nuxt-users/commit/738531c))
+- Run the scheduled token cleanup, which also deletes tokens without expiration ([3dd8285](https://github.com/rrd108/nuxt-users/commit/3dd8285))
+- Report how many tokens the cleanup deleted ([5b80bbf](https://github.com/rrd108/nuxt-users/commit/5b80bbf))
+- Throw from logout() when the session was not ended, and clear the user list ([befd495](https://github.com/rrd108/nuxt-users/commit/befd495))
+
+### ❤️ Contributors
+
+- Rrd108 ([@rrd108](https://github.com/rrd108))
+
 ## v1.54.0
 
 [compare changes](https://github.com/rrd108/nuxt-users/compare/v1.53.6...v1.54.0)
