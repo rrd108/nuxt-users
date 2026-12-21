@@ -202,7 +202,10 @@ const handleSubmit = () => {
       <p><strong>{{ t('common.email') }}:</strong> {{ resetEmail }}</p>
     </div>
 
-    <form @submit.prevent="handleSubmit">
+    <form
+      method="post"
+      @submit.prevent="handleSubmit"
+    >
       <!-- Current Password field - only show for logged-in users -->
       <div
         v-if="!isPasswordReset"

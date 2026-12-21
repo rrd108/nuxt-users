@@ -206,7 +206,10 @@ const handleSubmit = async () => {
   <div class="n-users-user-form">
     <h3>{{ title }}</h3>
 
-    <form @submit.prevent="handleSubmit">
+    <form
+      method="post"
+      @submit.prevent="handleSubmit"
+    >
       <div class="n-users-form-group">
         <label for="name">Name:</label>
         <input

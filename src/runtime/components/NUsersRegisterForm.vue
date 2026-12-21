@@ -146,7 +146,10 @@ const handleSubmit = async () => {
 
 <template>
   <section class="n-users-register-section n-users-section">
-    <form @submit.prevent="handleSubmit">
+    <form
+      method="post"
+      @submit.prevent="handleSubmit"
+    >
       <!-- Header slot -->
       <slot name="header">
         <div class="n-users-register-header">
