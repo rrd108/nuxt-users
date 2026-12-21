@@ -4,6 +4,7 @@ import type { DatabaseType, DatabaseConfig, ModuleOptions } from '../src/types'
 import { cleanupTestSetup, createTestSetup } from './test-setup'
 import { createUsersTable, createPasswordResetTokensTable, createPersonalAccessTokensTable, createUser, deleteUser, findUserByEmail } from '../src/runtime/server/utils'
 import { addActiveToUsers } from '../src/runtime/server/utils/add-active-to-users'
+import { purgeExpiredEmailTokens } from '../src/runtime/server/utils/email-token'
 import { createPasskeyTables } from '../src/runtime/server/utils/create-passkey-tables'
 import { resetPassword, sendPasswordResetLink } from '../src/runtime/server/services/password'
 import { confirmUserEmail, confirmRegistration, registerUser } from '../src/runtime/server/services/registration'
@@ -89,6 +90,21 @@ describe('Email token flows', () => {
       return
     }
     await db.sql`UPDATE {${table}} SET created_at = datetime('now', ${`-${minutesAgo} minutes`})`
+  }
+
+  // The same for a registration: its confirmation token and its user row
+  const backdateRegistration = async (minutesAgo: number) => {
+    await backdate(minutesAgo)
+    const table = testOptions.tables.users
+    if (dbType === 'mysql') {
+      await db.sql`UPDATE {${table}} SET created_at = created_at - INTERVAL ${minutesAgo} MINUTE, updated_at = updated_at - INTERVAL ${minutesAgo} MINUTE`
+      return
+    }
+    if (dbType === 'postgresql') {
+      await db.sql`UPDATE {${table}} SET created_at = created_at - make_interval(mins => CAST(${minutesAgo} AS INTEGER)), updated_at = updated_at - make_interval(mins => CAST(${minutesAgo} AS INTEGER))`
+      return
+    }
+    await db.sql`UPDATE {${table}} SET created_at = datetime(created_at, ${`-${minutesAgo} minutes`}), updated_at = datetime(updated_at, ${`-${minutesAgo} minutes`})`
   }
 
   const requestReset = async () => {
@@ -215,6 +231,93 @@ describe('Email token flows', () => {
 
     expect(await confirmUserEmail(token, EMAIL, testOptions)).toBe(true)
     expect(Boolean((await findUserByEmail(EMAIL, testOptions))?.active)).toBe(true)
+  })
+
+  describe('registering an email again (issue #241)', () => {
+    const EXPIRED = 25 * 60
+    const registerAgain = () => registerUser({ email: EMAIL, name: 'Real Owner', password: 'OwnerPass456!' }, testOptions, BASE_URL)
+
+    it('replaces an unconfirmed registration whose link has expired', async () => {
+      const oldToken = await register()
+      await db.sql`UPDATE {${testOptions.tables.users}} SET role = 'editor' WHERE email = ${EMAIL}`
+      await backdateRegistration(EXPIRED)
+
+      const { user } = await registerAgain()
+
+      expect(user).toMatchObject({ email: EMAIL, name: 'Real Owner', role: 'user' })
+      const token = tokenFromLastMail(EMAIL)
+      expect(await confirmRegistration(oldToken, EMAIL, 'Password123!', testOptions)).toBe('invalid')
+      expect(await confirmRegistration(token, EMAIL, 'Password123!', testOptions)).toBe('wrong_password')
+      expect(await confirmRegistration(token, EMAIL, 'OwnerPass456!', testOptions)).toBe('confirmed')
+    })
+
+    it('replaces it also after the expired confirmation token was cleaned up', async () => {
+      await register()
+      await backdateRegistration(EXPIRED)
+      await purgeExpiredEmailTokens(testOptions)
+
+      await registerAgain()
+
+      expect(await confirmRegistration(tokenFromLastMail(EMAIL), EMAIL, 'OwnerPass456!', testOptions)).toBe('confirmed')
+    })
+
+    it('does not replace a registration that can still be confirmed', async () => {
+      const token = await register()
+      await backdateRegistration(23 * 60)
+
+      await expect(registerAgain()).rejects.toThrow('already exists')
+
+      expect(await confirmRegistration(token, EMAIL, 'Password123!', testOptions)).toBe('confirmed')
+    })
+
+    it('does not replace a confirmed user', async () => {
+      await confirmUserEmail(await register(), EMAIL, testOptions)
+      await backdateRegistration(EXPIRED)
+
+      await expect(registerAgain()).rejects.toThrow('already exists')
+
+      expect(await findUserByEmail(EMAIL, testOptions)).toMatchObject({ name: 'Email Flows' })
+    })
+
+    it('does not replace a deactivated user, confirmed or not', async () => {
+      await register()
+      const user = await findUserByEmail(EMAIL, testOptions)
+      await backdateRegistration(EXPIRED)
+      await deleteUser(user!.id, testOptions)
+      // Long after the deactivation too
+      await backdateRegistration(EXPIRED)
+      await expect(registerAgain()).rejects.toThrow('already exists')
+
+      await db.sql`UPDATE {${testOptions.tables.users}} SET email_verified_at = CURRENT_TIMESTAMP, updated_at = created_at WHERE email = ${EMAIL}`
+      await expect(registerAgain()).rejects.toThrow('already exists')
+    })
+
+    it('lets only one of two concurrent registrations replace it', async () => {
+      await register()
+      await backdateRegistration(EXPIRED)
+
+      const results = await Promise.allSettled([registerAgain(), registerAgain()])
+
+      expect(results.map(r => r.status).sort()).toEqual(['fulfilled', 'rejected'])
+      expect(await confirmRegistration(tokenFromLastMail(EMAIL), EMAIL, 'OwnerPass456!', testOptions)).toBe('confirmed')
+    })
+
+    it('replaces it with auth.hideExistingEmails, with the same result as for a new email', async () => {
+      const options = { ...testOptions, auth: { ...testOptions.auth, hideExistingEmails: true } }
+      const background: Array<Promise<void>> = []
+      const registerHidden = (password: string) => registerUser(
+        { email: EMAIL, name: 'Email Flows', password }, options, BASE_URL, work => background.push(work)
+      )
+      const forNew = await registerHidden('Password123!')
+      await Promise.all(background)
+      await backdateRegistration(EXPIRED)
+
+      const forExpired = await registerHidden('OwnerPass456!')
+      await Promise.all(background)
+
+      expect(forExpired).toEqual(forNew)
+      expect(await confirmRegistration(tokenFromLastMail(EMAIL), EMAIL, 'OwnerPass456!', testOptions)).toBe('confirmed')
+    })
   })
 
   it('does not accept a password reset token as an email confirmation', async () => {

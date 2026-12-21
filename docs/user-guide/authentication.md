@@ -287,6 +287,7 @@ If you built your own confirmation page that only reads `status` and `message` f
 - **Deactivation voids the link**: Deactivating or deleting a user cancels their outstanding confirmation and password reset links
 - **Password strength validation**: Enforces strong password requirements
 - **Duplicate prevention**: Prevents registration with existing email addresses
+- **Unconfirmed registrations do not block an email**: If a registration is not confirmed within 24 hours, registering the same email again replaces it (name, password and role) and sends a new confirmation link. Confirmed and deactivated users are never replaced, nor is an unconfirmed user that an admin has changed
 
 ## Logout
 

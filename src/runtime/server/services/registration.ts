@@ -3,7 +3,8 @@ import bcrypt from 'bcrypt'
 import { findUserByEmail, useDb, USER_EMAIL_ALREADY_EXISTS_MESSAGE } from '../utils'
 import { escapeHtml } from '../utils/escape-html'
 import { isMailerConfigured, reportUndeliveredLink } from '../utils/mailer-configured'
-import { issueEmailToken, consumeEmailToken, checkEmailToken, EMAIL_TOKEN_TTL_HOURS } from '../utils/email-token'
+import { affectedRows } from '../utils/affected-rows'
+import { issueEmailToken, consumeEmailToken, checkEmailToken, isTokenExpired, EMAIL_TOKEN_TTL_HOURS } from '../utils/email-token'
 import { validatePassword, getPasswordValidationOptions } from 'nuxt-users/utils'
 import type { ModuleOptions, User, UserWithoutPassword } from 'nuxt-users/utils'
 
@@ -33,6 +34,7 @@ const REGISTRATION_MESSAGE = 'Registration successful! Please check your email t
 
 /**
  * Creates a new user with email confirmation required.
+ * An earlier registration of the email that was never confirmed in time is replaced.
  *
  * With `auth.hideExistingEmails` a new and an existing email get the same result after the same work,
  * and the mail to either is sent in the background.
@@ -47,7 +49,8 @@ export const registerUser = async (
 
   // Check if user already exists
   const existingUser = await findUserByEmail(userData.email, options)
-  if (existingUser && !hideExistingEmails) {
+  const replaceable = existingUser !== null && await isExpiredRegistration(existingUser, options)
+  if (existingUser && !replaceable && !hideExistingEmails) {
     throw new Error(USER_EMAIL_ALREADY_EXISTS_MESSAGE)
   }
 
@@ -61,13 +64,21 @@ export const registerUser = async (
   // Hash the password. Also done for an existing email, which would otherwise answer faster
   const hashedPassword = await bcrypt.hash(userData.password, 10)
 
+  const replaced = replaceable && await replaceExpiredRegistration(existingUser, userData, hashedPassword, options)
+
   if (!hideExistingEmails) {
-    const user = await createUnconfirmedUser(userData, hashedPassword, options)
+    if (existingUser && !replaced) {
+      // Another request replaced it first
+      throw new Error(USER_EMAIL_ALREADY_EXISTS_MESSAGE)
+    }
+    const user = replaced
+      ? await getRegisteredUser(userData.email, options)
+      : await createUnconfirmedUser(userData, hashedPassword, options)
     await startEmailConfirmation(userData, options, baseUrl)
     return { user, message: REGISTRATION_MESSAGE }
   }
 
-  const owner = existingUser ?? await createUnlessTaken(userData, hashedPassword, options)
+  const owner = replaced ? null : existingUser ?? await createUnlessTaken(userData, hashedPassword, options)
   runInBackground((owner
     ? sendExistingUserEmail(owner, options, baseUrl)
     : startEmailConfirmation(userData, options, baseUrl)
@@ -75,6 +86,47 @@ export const registerUser = async (
     console.error('[Nuxt Users] Could not finish the registration in the background:', error)
   }))
   return { message: REGISTRATION_MESSAGE }
+}
+
+/**
+ * Whether the user is an unconfirmed user whose confirmation link has expired.
+ *
+ * A deactivated user must not match, as only an admin can reverse that. They can lack `email_verified_at` too
+ * (deactivated before confirming, or after an email change), so the row must also be untouched since the registration:
+ * everything that changes a user, deactivation included, sets `updated_at`.
+ */
+const isExpiredRegistration = async (user: User, options: ModuleOptions): Promise<boolean> => {
+  if (user.active) {
+    return false
+  }
+  const db = await useDb(options)
+  const { rows } = await db.sql`
+    SELECT created_at, CURRENT_TIMESTAMP AS db_now FROM {${options.tables.users}}
+    WHERE id = ${user.id} AND active = false AND email_verified_at IS NULL AND updated_at = created_at
+  ` as { rows: Array<{ created_at: Date | string, db_now: Date | string }> }
+  const row = rows[0]
+  return row !== undefined && isTokenExpired(row.created_at, row.db_now, TOKEN_EXPIRATION_HOURS)
+}
+
+/**
+ * Hands an expired registration over to the new one. Returns false if the row changed since it was read:
+ * the salted password hash differs after every registration, so of two concurrent requests only one replaces it.
+ */
+const replaceExpiredRegistration = async (
+  expired: User,
+  userData: RegistrationData,
+  hashedPassword: string,
+  options: ModuleOptions
+): Promise<boolean> => {
+  const db = await useDb(options)
+  const result = await db.sql`
+    UPDATE {${options.tables.users}}
+    SET name = ${userData.name}, password = ${hashedPassword}, role = 'user',
+      created_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+    WHERE id = ${expired.id} AND password = ${expired.password}
+      AND active = false AND email_verified_at IS NULL AND updated_at = created_at
+  `
+  return affectedRows(result) === 1
 }
 
 /**
@@ -115,11 +167,15 @@ const createUnconfirmedUser = async (
     VALUES (${userData.email}, ${userData.name}, ${hashedPassword}, 'user', false, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
   `
 
-  // Get the created user
+  return getRegisteredUser(userData.email, options)
+}
+
+const getRegisteredUser = async (email: string, options: ModuleOptions): Promise<RegisteredUser> => {
+  const db = await useDb(options)
   const result = await db.sql`
     SELECT id, email, name, role, created_at, updated_at 
-    FROM {${usersTable}} 
-    WHERE email = ${userData.email}
+    FROM {${options.tables.users}} 
+    WHERE email = ${email}
   ` as { rows: Array<{ id: number, email: string, name: string, role: string, created_at: Date | string, updated_at: Date | string }> }
 
   if (result.rows.length === 0) {
