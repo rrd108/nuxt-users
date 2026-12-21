@@ -597,7 +597,7 @@ Common values:
 
 ### Token Cleanup Schedule
 
-Configure when expired tokens are automatically cleaned up:
+Configure when expired tokens, and tokens without an expiration date, are automatically cleaned up:
 
 ```ts
 nuxtUsers: {
@@ -619,7 +619,9 @@ nuxtUsers: {
 - `'0 0 1 * *'` - Monthly on the 1st at midnight
 - `false` or `null` - Disable automatic cleanup
 
-**Note:** Even if automatic cleanup is disabled, you can still run the cleanup task manually via the Nitro tasks API.
+**Note:** The schedule runs on Node.js, Bun and Deno servers. On Cloudflare it also needs a matching [cron trigger](https://nitro.build/guide/tasks), and hosts such as Vercel and Netlify do not run it.
+
+**Note:** Even if automatic cleanup is disabled, you can still [run the cleanup task manually](/user-guide/authentication#running-the-cleanup-task).
 
 ### Route Whitelisting
 

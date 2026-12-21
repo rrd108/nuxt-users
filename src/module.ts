@@ -4,6 +4,7 @@ import type { ModuleOptions, RuntimeModuleOptions, NuxtUsersMigratedContext } fr
 import { defaultOptions } from './default-options'
 import { computeAuthWhitelist } from './auth-whitelist'
 import { describeMergedAuthLists } from './config-list-merge'
+import { configureTokenCleanup, resolveCleanupSchedule } from './token-cleanup-task'
 
 export { defaultOptions } from './default-options'
 
@@ -26,6 +27,13 @@ export default defineNuxtModule<RuntimeModuleOptions>({
     // Exclude connector from defaults to prevent mixing MySQL/PostgreSQL with SQLite settings
     const { connector: _defaultConnector, ...defaultsWithoutConnector } = defaultOptions
     const runtimeConfigOptions = defu(nuxt.options.runtimeConfig.nuxtUsers || {}, options, defaultsWithoutConnector) as ModuleOptions
+
+    // Read before runtimeConfig.nuxtUsers is overwritten with the merged options below
+    const cleanupSchedule = resolveCleanupSchedule(
+      runtimeConfigOptions.tokenCleanupSchedule,
+      nuxt.options.runtimeConfig.nuxtUsers as unknown as ModuleOptions | undefined,
+      (nuxt.options as unknown as { nuxtUsers?: ModuleOptions }).nuxtUsers
+    )
 
     // defu adds lists together: warn when both sources set a security list, so nobody relies on one replacing the other
     for (const message of describeMergedAuthLists(
@@ -275,14 +283,8 @@ export default defineNuxtModule<RuntimeModuleOptions>({
       nitroConfig.experimental.database = true
       nitroConfig.experimental.tasks = true
 
-      // Schedule automatic token cleanup if enabled
-      const cleanupSchedule = runtimeConfigOptions.tokenCleanupSchedule ?? defaultOptions.tokenCleanupSchedule
+      configureTokenCleanup(nitroConfig, cleanupSchedule, resolver.resolve)
       if (cleanupSchedule) {
-        nitroConfig.scheduledTasks = nitroConfig.scheduledTasks || {}
-        nitroConfig.scheduledTasks[cleanupSchedule] = [
-          ...(nitroConfig.scheduledTasks[cleanupSchedule] || []),
-          'nuxt-users:cleanup-tokens'
-        ]
         console.log(`[Nuxt Users] 🔄 Token cleanup scheduled: ${cleanupSchedule}`)
       }
 

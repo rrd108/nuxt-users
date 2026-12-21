@@ -458,15 +458,13 @@ nuxtUsers: {
 
 3. **Token cleanup:**
 ```bash
-# Run the cleanup task via Nitro tasks API
+# Run the cleanup task on the development server
 curl -X POST http://localhost:3000/_nitro/tasks/nuxt-users:cleanup-tokens \
   -H "Content-Type: application/json" \
-  -d '{"includeNoExpiration": true}'
-
-# Or schedule it via cron (production)
-# Add to your crontab to run daily at 2 AM
-0 2 * * * curl -X POST https://your-domain.com/_nitro/tasks/nuxt-users:cleanup-tokens -H "Content-Type: application/json" -d '{}'
+  -d '{"payload": {"includeNoExpiration": true}}'
 ```
+
+On a Node.js, Bun or Deno server the module runs this task by itself, daily at 2 AM by default (see [`tokenCleanupSchedule`](/user-guide/configuration#token-cleanup-schedule)), so no crontab entry is needed. Serverless hosts such as Vercel and Netlify do not run Nitro's schedules: start the task there from the host's own cron feature. The `/_nitro/tasks` endpoint does not exist in a production build. See [Running the Cleanup Task](/user-guide/authentication#running-the-cleanup-task) to start it on demand.
 
 ## Development Issues
 

@@ -23,6 +23,7 @@ print_status() {
 
 # Function to cleanup background processes
 cleanup() {
+    rm -f "$BUILD_LOG"
     if [ ! -z "$SERVER_PID" ]; then
         print_status $YELLOW "🧹 Cleaning up server (PID: $SERVER_PID)..."
         kill $SERVER_PID 2>/dev/null || true
@@ -48,7 +49,18 @@ print_status $BLUE "🏗️  Building playground..."
 
 # Build the playground
 cd playground
-npm run build
+BUILD_LOG=$(mktemp)
+set -o pipefail
+npm run build 2>&1 | tee "$BUILD_LOG"
+set +o pipefail
+
+# Nitro only warns about a scheduled task that is not registered, and then never runs it
+if grep -q "is not defined!" "$BUILD_LOG"; then
+    print_status $RED "❌ The build reports a scheduled task that is not registered:"
+    grep "is not defined!" "$BUILD_LOG"
+    exit 1
+fi
+print_status $GREEN "✅ Every scheduled task is registered"
 
 print_status $BLUE "🖥️  Starting production server..."
 

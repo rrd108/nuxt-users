@@ -391,11 +391,15 @@ The module automatically handles:
 
 ### Token Cleanup Task
 
-The module automatically schedules token cleanup to run daily at 2 AM. The cleanup task removes expired tokens and optionally tokens without expiration dates. It also removes expired password reset and email confirmation tokens, and expired passkey challenges.
+The module automatically schedules token cleanup to run daily at 2 AM. The cleanup task removes expired tokens and tokens without an expiration date. It also removes expired password reset and email confirmation tokens, and expired passkey challenges.
+
+::: warning Upgrading from 1.54.0 or earlier
+Up to version 1.54.0 the schedule was set but the task never ran. After the upgrade, the first scheduled run also deletes every token **without an expiration date**. The module always sets one, so this only affects very old sessions and tokens that your application inserted into the `personal_access_tokens` table itself. Before upgrading, give the tokens you want to keep an `expires_at` date, or set `tokenCleanupSchedule: false`.
+:::
 
 #### Listing Available Tasks
 
-To see all available tasks:
+To see all available tasks on the development server:
 
 ```bash
 curl http://localhost:3000/_nitro/tasks/
@@ -403,18 +407,18 @@ curl http://localhost:3000/_nitro/tasks/
 
 #### Running the Cleanup Task
 
-Run the token cleanup task manually:
+Run the token cleanup task manually on the development server. Options go under the `payload` key:
 
 ```bash
 # Clean up expired tokens and tokens without expiration
 curl -X POST http://localhost:3000/_nitro/tasks/nuxt-users:cleanup-tokens \
   -H "Content-Type: application/json" \
-  -d '{"includeNoExpiration": true}'
+  -d '{"payload": {"includeNoExpiration": true}}'
 
 # Clean up only expired tokens (keep tokens without expiration)
 curl -X POST http://localhost:3000/_nitro/tasks/nuxt-users:cleanup-tokens \
   -H "Content-Type: application/json" \
-  -d '{"includeNoExpiration": false}'
+  -d '{"payload": {"includeNoExpiration": false}}'
 ```
 
 **Response:**
@@ -427,6 +431,15 @@ curl -X POST http://localhost:3000/_nitro/tasks/nuxt-users:cleanup-tokens \
   "emailTokensRemoved": 2,
   "includeNoExpiration": true
 }
+```
+
+Nitro serves the `/_nitro/tasks` endpoints **only in development**. To run the task on demand in production, call `runTask` from your own server route, and protect that route with a [permission](/user-guide/authorization):
+
+```ts
+// server/api/admin/cleanup-tokens.post.ts
+export default defineEventHandler(() =>
+  runTask('nuxt-users:cleanup-tokens', { payload: { includeNoExpiration: false } })
+)
 ```
 
 #### Automatic Scheduling
