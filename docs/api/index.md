@@ -235,9 +235,12 @@ Update a user's information.
   "name": "Updated Name",
   "email": "updated@example.com",
   "role": "admin",
-  "active": false
+  "active": false,
+  "password": "new-password"
 }
 ```
+
+All fields are optional. A missing or empty `password` keeps the current one. Setting a password logs the user out everywhere and removes their passkeys, as a password reset does.
 
 **Response:**
 ```json
@@ -255,9 +258,9 @@ Update a user's information.
 ```
 
 **Error Responses:**
-- `400 Bad Request`: Invalid user ID
+- `400 Bad Request`: Invalid user ID, or a password that does not meet the password rules (nothing is changed)
 - `401 Unauthorized`: No authentication token or invalid token
-- `403 Forbidden`: User doesn't have permission to update users, or is trying to update their own active status.
+- `403 Forbidden`: User doesn't have permission to update users, or is trying to update their own active status or password. Users change their own password with [`PATCH /api/nuxt-users/password`](#update-password).
 - `404 Not Found`: User not found
 
 ### Get Inactive Users
