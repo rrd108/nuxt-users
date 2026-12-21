@@ -116,7 +116,8 @@ const huBase: LocaleMessages = {
   logout: {
     linkText: 'Kijelentkezés',
     loggingOut: 'Kijelentkezés...',
-    confirmMessage: 'Biztosan ki szeretnél jelentkezni?'
+    confirmMessage: 'Biztosan ki szeretnél jelentkezni?',
+    failed: 'A kijelentkezés nem sikerült, továbbra is be vagy jelentkezve. Próbáld újra.'
   },
   userCard: {
     edit: 'Szerkesztés',
@@ -197,7 +198,8 @@ const huInformalOverrides: LocaleMessages = {
     hintsTitle: 'Hogyan tedd erősebbé a jelszavad'
   },
   logout: {
-    confirmMessage: 'Biztosan ki szeretnél jelentkezni?'
+    confirmMessage: 'Biztosan ki szeretnél jelentkezni?',
+    failed: 'A kijelentkezés nem sikerült, továbbra is be vagy jelentkezve. Próbáld újra.'
   },
   userCard: {
     deleteConfirm: 'Biztosan törlöd {0} felhasználót?'
@@ -243,7 +245,8 @@ const huFormalOverrides: LocaleMessages = {
     hintsTitle: 'Hogyan tegye erősebbé a jelszavát?'
   },
   logout: {
-    confirmMessage: 'Biztosan ki szeretne jelentkezni?'
+    confirmMessage: 'Biztosan ki szeretne jelentkezni?',
+    failed: 'A kijelentkezés nem sikerült, továbbra is be van jelentkezve. Próbálja újra.'
   },
   userCard: {
     deleteConfirm: 'Biztosan törli {0} felhasználót?'

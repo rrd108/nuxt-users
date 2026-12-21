@@ -573,6 +573,8 @@ const handleLogoutError = (error) => {
 | `confirmMessage` | `string` | `'Are you sure you want to logout?'` | Confirmation message |
 | `class` | `string` | `undefined` | Additional CSS classes |
 
+When the server cannot end the session, the user stays logged in: the component shows an error (locale key `logout.failed`), emits `error` with the error message, and does not redirect.
+
 **Examples**
 
 ```vue

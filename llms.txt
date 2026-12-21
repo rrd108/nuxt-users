@@ -119,7 +119,7 @@ Manages user session, login, and logout.
 - **user**: `Ref<UserWithoutPassword | null>` (Readonly) - Current user state.
 - **isAuthenticated**: `ComputedRef<boolean>` - Check if user is logged in.
 - **login(userData: User, rememberMe?: boolean)**: plain function - Updates local state and storage.
-- **logout()**: `Promise<void>` - Clears session and state.
+- **logout(redirectTo?: string | false)**: `Promise<void>` - Clears session and state (including the `useUsers` list), then redirects (default `/login`). Throws, and keeps the user logged in, when the server did not end the session.
 - **fetchUser(useSSR?: boolean)**: `Promise<User | null>` - Refreshes user data from API.
 - **initializeUser()**: `Promise<void>` - Restores session from storage (Client-side only).
 

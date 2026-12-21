@@ -1,6 +1,7 @@
 import { useState, useRuntimeConfig, useFetch, useRequestHeaders, navigateTo } from '#app'
 import { computed, readonly } from 'vue'
 import type { User, UserWithoutPassword } from 'nuxt-users/utils'
+import { useUsersState } from '../utils/users-state'
 
 // Global flag to track if initialization has been attempted
 let initializationPromise: Promise<void> | null = null
@@ -36,16 +37,16 @@ export const useAuthentication = () => {
   /**
    * Logs the user out and redirects to `redirectTo` (default `/login`).
    * Pass `false` or an empty string to skip the redirect.
+   * Throws when the server did not end the session: the user is then still logged in, and nothing is
+   * cleared, so the caller can show the failure and offer to try again.
    */
   const logout = async (redirectTo: string | false = '/login') => {
-    try {
-      await $fetch(`${apiBasePath}/session`, { method: 'DELETE' })
-    }
-    catch (error) {
-      console.error('Logout failed:', error)
-      // Even if the API call fails, clear the user state
-    }
+    const usersState = useUsersState()
+
+    await $fetch(`${apiBasePath}/session`, { method: 'DELETE' })
+
     user.value = null
+    usersState.clear()
     if (import.meta.client) {
       // Clear user data from both storages
       localStorage.removeItem('user')

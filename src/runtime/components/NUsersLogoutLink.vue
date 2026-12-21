@@ -63,7 +63,8 @@ const handleLogout = async (event: Event) => {
   }
   catch (err: unknown) {
     const errorMessage = err instanceof Error ? err.message : 'Logout failed'
-    error.value = errorMessage
+    // Still logged in unless the logout itself worked and only the redirect after it failed
+    error.value = authComposable.isAuthenticated.value ? t('logout.failed') : errorMessage
     emit('error', errorMessage)
   }
   finally {

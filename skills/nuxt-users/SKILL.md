@@ -119,7 +119,7 @@ Run from the project root so `nuxt.config.ts` (and optionally `.env`) are found.
 
 ## Composables (auto-imported)
 
-- **useAuthentication()** — `user`, `isAuthenticated`, `login(user, rememberMe?)`, `logout()`, `fetchUser(useSSR?)`, `initializeUser()`
+- **useAuthentication()** — `user`, `isAuthenticated`, `login(user, rememberMe?)`, `logout(redirectTo?)` (throws and keeps the user logged in if the server did not end the session), `fetchUser(useSSR?)`, `initializeUser()`
 - **useUsers()** — Admin: `users`, `pagination`, `loading`, `error`, `fetchUsers(page?, limit?)`, `updateUser`, `addUser`, `removeUser(userId)`
 - **usePublicPaths()** — `getPublicPaths()`, `getAccessiblePaths()`, `isPublicPath(path, method?)`, `isAccessiblePath(path, method?)` (same rules as the server middleware and `list-routes`)
 - **usePasswordValidation(moduleOptions?, options?)** — `validate(password)`, `isValid`, `errors`, `strength`, `score`, `clearValidation()`

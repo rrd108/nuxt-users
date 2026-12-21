@@ -1489,9 +1489,8 @@ const handleLogout = async () => {
   isLoading.value = true
   
   try {
-    await logout()
+    await logout(props.redirectTo)
     emit('success')
-    navigateTo(props.redirectTo)
   } catch (error) {
     console.error('Logout failed:', error)
     emit('error', error)

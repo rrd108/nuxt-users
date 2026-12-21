@@ -133,7 +133,8 @@ export const en: LocaleMessages = {
   logout: {
     linkText: 'Logout',
     loggingOut: 'Logging out...',
-    confirmMessage: 'Are you sure you want to logout?'
+    confirmMessage: 'Are you sure you want to logout?',
+    failed: 'Logout failed, you are still logged in. Please try again.'
   },
   userCard: {
     edit: 'Edit',
