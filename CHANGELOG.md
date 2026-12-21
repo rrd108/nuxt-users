@@ -1,6 +1,22 @@
 # Changelog
 
 
+## v1.54.2
+
+[compare changes](https://github.com/rrd108/nuxt-users/compare/v1.54.1...v1.54.2)
+
+### 🩹 Fixes
+
+- Do not bundle every auto-import of the app with the cleanup task ([a7a676e](https://github.com/rrd108/nuxt-users/commit/a7a676e))
+
+### 🏡 Chore
+
+- Update docs timestamp ([1c5f44d](https://github.com/rrd108/nuxt-users/commit/1c5f44d))
+
+### ❤️ Contributors
+
+- Rrd108 ([@rrd108](https://github.com/rrd108))
+
 ## v1.54.1
 
 [compare changes](https://github.com/rrd108/nuxt-users/compare/v1.54.0...v1.54.1)
