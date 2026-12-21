@@ -1,4 +1,5 @@
 import { defineTask } from 'nitropack/runtime/task'
+import { useRuntimeConfig } from '#imports'
 import type { ModuleOptions } from 'nuxt-users/utils'
 
 interface CleanupTokensPayload {
@@ -11,7 +12,6 @@ export default defineTask({
     description: 'Clean up expired personal access tokens, tokens without expiration and expired email tokens'
   },
   async run({ payload }: { payload?: CleanupTokensPayload }) {
-    const { useRuntimeConfig } = await import('#imports')
     const { cleanupPersonalAccessTokens, deleteExpiredPasskeyChallenges } = await import('../utils')
     const { purgeExpiredEmailTokens } = await import('../utils/email-token')
 
