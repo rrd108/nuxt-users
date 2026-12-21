@@ -1,5 +1,6 @@
 import crypto from 'node:crypto'
 import { useDb } from './db'
+import { affectedRows } from './affected-rows'
 import type { ModuleOptions } from 'nuxt-users/utils'
 
 export type PasskeyChallengeType = 'registration' | 'authentication'
@@ -50,12 +51,6 @@ export interface NewPasskey {
 
 /** How long a registration or login challenge can be answered */
 export const PASSKEY_CHALLENGE_TTL_SECONDS = 5 * 60
-
-/** Rows touched by a write: db0 passes the driver result through, and every driver names the count differently */
-const affectedRows = (result: unknown): number => {
-  const { changes, affectedRows, rowCount } = result as { changes?: number, affectedRows?: number, rowCount?: number }
-  return Number(changes ?? affectedRows ?? rowCount ?? 0)
-}
 
 const toPasskey = (row: PasskeyRow): Passkey => ({
   id: Number(row.id),

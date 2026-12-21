@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import type { Database } from 'db0'
 import type { DatabaseType, DatabaseConfig, ModuleOptions } from '../src/types'
 import { cleanupTestSetup, createTestSetup } from './test-setup'
-import { createUsersTable, createPersonalAccessTokensTable, createPasswordResetTokensTable, createUser, findUserByEmail, findUserById, deleteUser, updateUser, updateUserPassword, getLastLoginTime, getCurrentUserFromToken, revokeUserTokens } from '../src/runtime/server/utils'
+import { createUsersTable, createPersonalAccessTokensTable, createPasswordResetTokensTable, createUser, findUserByEmail, findUserById, deleteUser, updateUser, updateUserPassword, getLastLoginTime, getCurrentUserFromToken, revokeUserTokens, cleanupPersonalAccessTokens } from '../src/runtime/server/utils'
 import { addActiveToUsers } from '../src/runtime/server/utils/add-active-to-users'
 import { hashSessionToken } from '../src/runtime/server/utils/session-token-hash'
 
@@ -330,6 +330,34 @@ describe('User Utilities (src/utils/user.ts)', () => {
 
       const tokenResult = await db.sql`SELECT token FROM {${testOptions.tables.personalAccessTokens}} WHERE tokenable_id = ${user.id}` as { rows: Array<{ token: string }> }
       expect(tokenResult.rows.map(row => row.token)).toEqual([hashSessionToken('current-token')])
+    })
+  })
+
+  describe('cleanupPersonalAccessTokens', () => {
+    const insertToken = (name: string, expiresAt: string | null) => db.sql`
+      INSERT INTO {${testOptions.tables.personalAccessTokens}} (tokenable_type, tokenable_id, name, token, expires_at, created_at, updated_at)
+      VALUES ('user', 1, ${name}, ${name}, ${expiresAt}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    `
+    const remainingTokens = async () => {
+      const { rows } = await db.sql`SELECT name FROM {${testOptions.tables.personalAccessTokens}} ORDER BY name` as { rows: Array<{ name: string }> }
+      return rows.map(row => row.name)
+    }
+
+    beforeEach(async () => {
+      await insertToken('expired-1', '2020-01-01 00:00:00')
+      await insertToken('expired-2', '2020-01-02 00:00:00')
+      await insertToken('never-expires', null)
+      await insertToken('valid', '2037-01-01 00:00:00')
+    })
+
+    it('reports how many tokens it deleted', async () => {
+      expect(await cleanupPersonalAccessTokens(testOptions)).toEqual({ expiredCount: 2, noExpirationCount: 1, totalCount: 3 })
+      expect(await remainingTokens()).toEqual(['valid'])
+    })
+
+    it('keeps tokens without expiration when asked to', async () => {
+      expect(await cleanupPersonalAccessTokens(testOptions, false)).toEqual({ expiredCount: 2, noExpirationCount: 0, totalCount: 2 })
+      expect(await remainingTokens()).toEqual(['never-expires', 'valid'])
     })
   })
 

@@ -1,4 +1,5 @@
 import { useDb } from './db'
+import { affectedRows } from './affected-rows'
 import { tableExists } from './schema'
 import { sameEmail } from './same-email'
 import bcrypt from 'bcrypt'
@@ -305,7 +306,7 @@ export const deleteExpiredPersonalAccessTokens = async (options: ModuleOptions):
     WHERE expires_at IS NOT NULL AND expires_at <= CURRENT_TIMESTAMP
   `
 
-  const deletedCount = result.rows?.length || 0
+  const deletedCount = affectedRows(result)
   console.log(`[Nuxt Users] ${deletedCount} expired personal access tokens deleted.`)
   return deletedCount
 }
@@ -322,7 +323,7 @@ export const deleteTokensWithoutExpiration = async (options: ModuleOptions): Pro
     WHERE expires_at IS NULL
   `
 
-  const deletedCount = result.rows?.length || 0
+  const deletedCount = affectedRows(result)
   console.log(`[Nuxt Users] ${deletedCount} tokens without expiration deleted.`)
   return deletedCount
 }

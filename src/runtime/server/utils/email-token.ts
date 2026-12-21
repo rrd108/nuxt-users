@@ -2,6 +2,7 @@ import crypto from 'node:crypto'
 import bcrypt from 'bcrypt'
 import type { ModuleOptions } from 'nuxt-users/utils'
 import { useDb } from './db'
+import { affectedRows } from './affected-rows'
 
 /**
  * Email token module: the single-use, time-limited secrets sent in email links (see GLOSSARY.md).
@@ -57,11 +58,6 @@ export const isTokenExpired = (createdAt: DbTimestamp, dbNow: DbTimestamp, hours
 }
 
 const hashToken = (token: string) => crypto.createHash('sha256').update(token).digest('hex')
-
-const affectedRows = (result: unknown): number => {
-  const { changes, affectedRows, rowCount } = result as { changes?: number, affectedRows?: number, rowCount?: number }
-  return Number(changes ?? affectedRows ?? rowCount ?? 0)
-}
 
 /**
  * Issues a new token for the email and purpose and returns its plain value for the email link.
