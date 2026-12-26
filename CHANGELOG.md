@@ -1,6 +1,23 @@
 # Changelog
 
 
+## v1.55.0
+
+[compare changes](https://github.com/rrd108/nuxt-users/compare/v1.54.2...v1.55.0)
+
+### 🚀 Enhancements
+
+- Do not reveal which emails have accounts ([a81b84e](https://github.com/rrd108/nuxt-users/commit/a81b84e))
+
+### 🩹 Fixes
+
+- Let an expired unconfirmed registration be replaced ([c765191](https://github.com/rrd108/nuxt-users/commit/c765191))
+- Answer 404 for unknown page URLs instead of redirecting to login ([e1b8c42](https://github.com/rrd108/nuxt-users/commit/e1b8c42))
+
+### ❤️ Contributors
+
+- Rrd108 ([@rrd108](https://github.com/rrd108))
+
 ## v1.54.2
 
 [compare changes](https://github.com/rrd108/nuxt-users/compare/v1.54.1...v1.54.2)
