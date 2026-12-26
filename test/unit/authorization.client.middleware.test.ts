@@ -5,11 +5,13 @@ const mockUseRuntimeConfig = vi.fn()
 const mockDefineNuxtRouteMiddleware = vi.fn(middleware => middleware)
 const mockNavigateTo = vi.fn()
 const mockuseAuthentication = vi.fn()
+const mockGetRoutes = vi.fn()
 
 vi.mock('#app', () => ({
   useRuntimeConfig: mockUseRuntimeConfig,
   defineNuxtRouteMiddleware: mockDefineNuxtRouteMiddleware,
-  navigateTo: mockNavigateTo
+  navigateTo: mockNavigateTo,
+  useRouter: () => ({ getRoutes: mockGetRoutes })
 }))
 
 vi.mock('../../src/runtime/composables/useAuthentication', () => ({
@@ -43,10 +45,12 @@ describe('Auth Client Middleware', () => {
       }
     })
 
-    // Mock route objects
+    // Mock route objects: by default the app has pages and the path matches one
+    mockGetRoutes.mockReturnValue([{ path: '/some-page' }])
     mockTo = {
-      path: '/favicon.ico'
-    } as RouteLocationNormalizedGeneric
+      path: '/favicon.ico',
+      matched: [{ path: '/some-page' }]
+    } as unknown as RouteLocationNormalizedGeneric
 
     mockFrom = {
       path: '/'
@@ -178,6 +182,55 @@ describe('Auth Client Middleware', () => {
       expect(mockuseAuthentication).toHaveBeenCalled()
       expect(mockNavigateTo).not.toHaveBeenCalled()
       expect(result).toBeUndefined()
+    })
+  })
+
+  describe('Unknown pages', () => {
+    const signIn = (role: string) => {
+      mockUser.value = { id: 1, role }
+      mockuseAuthentication.mockReturnValue({
+        user: mockUser,
+        isAuthenticated: { value: true },
+        initializeUser: vi.fn()
+      })
+    }
+
+    it('should leave a path that matches no page to the 404 page for an anonymous visitor', async () => {
+      mockTo.path = '/no-such-page'
+      mockTo.matched = []
+
+      await clientAuthMiddleware.default(mockTo, mockFrom)
+
+      expect(mockNavigateTo).not.toHaveBeenCalled()
+    })
+
+    it('should leave a path that matches no page to the 404 page for a user without permission', async () => {
+      signIn('user')
+      mockTo.path = '/no-such-page'
+      mockTo.matched = []
+
+      await clientAuthMiddleware.default(mockTo, mockFrom)
+
+      expect(mockNavigateTo).not.toHaveBeenCalled()
+    })
+
+    it('should treat a path matched by a catch-all page as an existing protected page', async () => {
+      mockTo.path = '/no-such-page'
+      mockTo.matched = [{ path: '/:slug(.*)*' }] as unknown as typeof mockTo.matched
+
+      await clientAuthMiddleware.default(mockTo, mockFrom)
+
+      expect(mockNavigateTo).toHaveBeenCalledWith('/login')
+    })
+
+    it('should still redirect to login in an app without pages, where no path ever matches', async () => {
+      mockGetRoutes.mockReturnValue([])
+      mockTo.path = '/no-such-page'
+      mockTo.matched = []
+
+      await clientAuthMiddleware.default(mockTo, mockFrom)
+
+      expect(mockNavigateTo).toHaveBeenCalledWith('/login')
     })
   })
 

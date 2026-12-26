@@ -27,9 +27,14 @@ The authorization system follows a **whitelist approach** - by default, no route
 The authorization logic follows these rules in order:
 
 1. **Whitelist Paths**: These paths are defined in your `nuxt.config.ts` (`nuxtUsers.auth.whitelist`) and are always accessible to any user, authenticated or not. They do not require any specific permissions.
-2. **Protected Paths**: Any path that is not in the whitelist requires authentication. Additionally, you can protect routes based on user roles using the `permissions` configuration.
+2. **Protected Paths**: Any other API route or existing page requires authentication. Additionally, you can protect routes based on user roles using the `permissions` configuration.
+3. **Unknown Pages**: A URL that matches no page of your app is not redirected to login. It gets a `404` response and your app's error page (`error.vue`), whether the visitor is signed in or not.
 
 This means that routes like `/login` or `/register` (if whitelisted) are accessible to everyone, bypassing the permission system entirely.
+
+:::info NOTE
+A catch-all page such as `pages/[...slug].vue` matches every URL, so every URL counts as an existing page: visitors without access to it are redirected to login. Add the paths it serves to the `whitelist` if they should be public. Apps without a `pages/` directory have no page list to check, so there every path that is not public still redirects to login.
+:::
 
 ## Role-Based Access Control
 

@@ -76,6 +76,7 @@ describe('Google OAuth Client Middleware', () => {
 
       const to = {
         path: '/',
+        matched: [{ path: '/' }],
         query: { oauth_success: 'true' }
       }
 
@@ -114,6 +115,7 @@ describe('Google OAuth Client Middleware', () => {
 
       const to = {
         path: '/',
+        matched: [{ path: '/' }],
         query: { oauth_success: 'true' }
       }
 
@@ -138,6 +140,7 @@ describe('Google OAuth Client Middleware', () => {
 
       const to = {
         path: '/',
+        matched: [{ path: '/' }],
         query: { oauth_success: 'true' }
       }
 
@@ -168,6 +171,7 @@ describe('Google OAuth Client Middleware', () => {
 
       const to = {
         path: '/',
+        matched: [{ path: '/' }],
         query: { oauth_success: 'true' }
       }
 
@@ -193,6 +197,7 @@ describe('Google OAuth Client Middleware', () => {
 
       const to = {
         path: '/',
+        matched: [{ path: '/' }],
         query: {}
       }
 
@@ -220,6 +225,7 @@ describe('Google OAuth Client Middleware', () => {
 
       const to = {
         path: '/',
+        matched: [{ path: '/' }],
         query: { oauth_success: 'true' }
       }
 
@@ -253,6 +259,7 @@ describe('Google OAuth Client Middleware', () => {
 
       const to = {
         path: '/dashboard',
+        matched: [{ path: '/dashboard' }],
         query: {}
       }
 
@@ -283,6 +290,7 @@ describe('Google OAuth Client Middleware', () => {
 
       const to = {
         path: '/admin',
+        matched: [{ path: '/admin' }],
         query: {}
       }
 
@@ -306,6 +314,7 @@ describe('Google OAuth Client Middleware', () => {
 
       const to = {
         path: '/public-page',
+        matched: [{ path: '/public-page' }],
         query: { oauth_success: 'true' }
       }
 

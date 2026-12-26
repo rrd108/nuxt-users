@@ -143,6 +143,7 @@ Run from the project root so `nuxt.config.ts` (and optionally `.env`) are found.
 | Symptom | Fix |
 |---------|-----|
 | Redirected to login on protected routes | Set `auth.permissions` so each role has access to needed routes |
+| Unknown URLs redirect to login instead of 404 | Only paths that match no page get a 404: a catch-all page (`pages/[...slug].vue`) matches every URL, so whitelist the paths it serves; apps without `pages/` always redirect |
 | CLI config not found / wrong tables | Run CLI from the directory containing `nuxt.config`; see production note above |
 | Migrations table missing | Run `npx nuxt-users migrate` from project root |
 | Database driver errors | Install correct peer: SQLite → `better-sqlite3`, MySQL → `mysql2`, PostgreSQL → `pg` |

@@ -1,4 +1,4 @@
-import { defineNuxtRouteMiddleware, navigateTo, useRuntimeConfig } from '#app'
+import { defineNuxtRouteMiddleware, navigateTo, useRouter, useRuntimeConfig } from '#app'
 import { useAuthentication } from '../composables/useAuthentication'
 import { resolveAccess } from '../utils/route-access'
 import type { RuntimeModuleOptions } from 'nuxt-users/utils'
@@ -11,6 +11,13 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const anonymous = resolveAccess(to.path, 'GET', publicOptions)
   if (anonymous.allowed) {
     console.log(`[Nuxt Users] client.middleware.auth.global: public (${anonymous.reason}): ${to.path}`)
+    return
+  }
+
+  // No page matches: let the navigation through, so Nuxt answers 404 with the error page of the app.
+  // Without a pages directory no route ever matches, so there an unknown path cannot be told apart
+  if (to.matched.length === 0 && useRouter().getRoutes().length > 0) {
+    console.log(`[Nuxt Users] client.middleware.auth.global: No page matches ${to.path}, leaving it to the 404 page`)
     return
   }
 

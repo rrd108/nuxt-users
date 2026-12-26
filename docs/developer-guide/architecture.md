@@ -169,9 +169,10 @@ The server middleware, the client route middleware, `usePublicPaths` and `nuxt-u
 - Returns 401/403 for unauthorized access
 
 **Client Middleware** (`authorization.client.ts`):
-- Runs on client-side navigation
+- Runs on client-side navigation and while a page is rendered on the server
 - Handles page-level protection
 - Redirects to login for protected routes
+- Lets a path that matches no page through, so Nuxt answers 404 with the error page of the app
 
 ### 5. API Layer
 
