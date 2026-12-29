@@ -394,7 +394,7 @@ The module automatically handles:
 
 ### Token Cleanup Task
 
-The module automatically schedules token cleanup to run daily at 2 AM. The cleanup task removes expired tokens and tokens without an expiration date. It also removes expired password reset and email confirmation tokens, and expired passkey challenges.
+The module automatically schedules token cleanup to run daily at 2 AM. The cleanup task removes expired tokens and tokens without an expiration date. It keeps each user's newest expired token, because the last login time is read from it; an expired token is never accepted. It also removes expired password reset and email confirmation tokens, and expired passkey challenges.
 
 ::: warning Upgrading from 1.54.0 or earlier
 Up to version 1.54.0 the schedule was set but the task never ran. After the upgrade, the first scheduled run also deletes every token **without an expiration date**. The module always sets one, so this only affects very old sessions and tokens that your application inserted into the `personal_access_tokens` table itself. Before upgrading, give the tokens you want to keep an `expires_at` date, or set `tokenCleanupSchedule: false`.

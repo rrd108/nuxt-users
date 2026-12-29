@@ -295,15 +295,24 @@ export const hasAnyUsers = async (options: ModuleOptions) => {
 }
 
 /**
- * Deletes expired personal access tokens from the database.
+ * Deletes expired personal access tokens from the database, except the newest one of each user:
+ * `getLastLoginTimes` reads the last login from it. Expired tokens are never accepted, so keeping it is safe.
  */
 export const deleteExpiredPersonalAccessTokens = async (options: ModuleOptions): Promise<number> => {
   const db = await useDb(options)
   const personalAccessTokensTable = options.tables.personalAccessTokens
 
+  // MySQL cannot select from the table it deletes from, except through a derived table
   const result = await db.sql`
     DELETE FROM {${personalAccessTokensTable}}
     WHERE expires_at IS NOT NULL AND expires_at <= CURRENT_TIMESTAMP
+    AND id NOT IN (
+      SELECT id FROM (
+        SELECT MAX(id) AS id FROM {${personalAccessTokensTable}}
+        WHERE expires_at IS NOT NULL
+        GROUP BY tokenable_type, tokenable_id
+      ) AS newest
+    )
   `
 
   const deletedCount = affectedRows(result)

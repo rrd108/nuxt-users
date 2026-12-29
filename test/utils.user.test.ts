@@ -359,6 +359,26 @@ describe('User Utilities (src/utils/user.ts)', () => {
       expect(await cleanupPersonalAccessTokens(testOptions, false)).toEqual({ expiredCount: 2, noExpirationCount: 0, totalCount: 2 })
       expect(await remainingTokens()).toEqual(['never-expires', 'valid'])
     })
+
+    it('keeps the last login time of a user whose sessions have all expired', async () => {
+      const insertSession = (userId: number, name: string, createdAt: string, expiresAt: string | null) => db.sql`
+        INSERT INTO {${testOptions.tables.personalAccessTokens}} (tokenable_type, tokenable_id, name, token, expires_at, created_at, updated_at)
+        VALUES ('user', ${userId}, ${name}, ${name}, ${expiresAt}, ${createdAt}, ${createdAt})
+      `
+      await insertSession(2, 'user-2-older', '2020-02-01 00:00:00', '2020-02-02 00:00:00')
+      await insertSession(2, 'user-2-newest', '2020-03-01 00:00:00', '2020-03-02 00:00:00')
+      await insertSession(3, 'user-3-expired', '2020-03-01 00:00:00', '2020-03-02 00:00:00')
+      await insertSession(3, 'user-3-never-expires', '2020-04-01 00:00:00', null)
+      const before = await getLastLoginTime(2, testOptions)
+      expect(before).not.toBeNull()
+
+      expect(await cleanupPersonalAccessTokens(testOptions)).toEqual({ expiredCount: 3, noExpirationCount: 2, totalCount: 5 })
+
+      expect(await remainingTokens()).toEqual(['user-2-newest', 'user-3-expired', 'valid'])
+      expect(await getLastLoginTime(2, testOptions)).toBe(before)
+      // Running it again changes nothing
+      expect((await cleanupPersonalAccessTokens(testOptions)).totalCount).toBe(0)
+    })
   })
 
   describe('Integration tests', () => {
