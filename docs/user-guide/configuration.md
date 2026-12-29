@@ -696,7 +696,9 @@ nuxtUsers: {
 
 A new and an existing email then get the same response, `{ message }` without `user`, and take a similar time. The owner of an existing email is told by email that they are already registered, so configure a [mailer](#email-configuration). Mail is sent after the response.
 
-The option can also be set with `NUXT_NUXT_USERS_AUTH_HIDE_EXISTING_EMAILS=true`. Login and forgot-password never reveal whether an email has a user, whatever this option says. Combine all three with [rate limiting](./authentication.md#rate-limiting-recommended).
+Logging in with the right password before confirming the registration, or after being deactivated, then also fails with `401 Invalid email or password` instead of `403 User account is inactive`. Otherwise anyone could register an email and log in to see whether it was new.
+
+The option can also be set with `NUXT_NUXT_USERS_AUTH_HIDE_EXISTING_EMAILS=true`. Forgot-password never reveals whether an email has a user, whatever this option says. Combine all three with [rate limiting](./authentication.md#rate-limiting-recommended).
 
 ## Password Validation
 

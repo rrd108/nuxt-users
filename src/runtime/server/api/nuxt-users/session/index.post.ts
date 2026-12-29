@@ -32,7 +32,11 @@ export default defineEventHandler(async (event) => {
   // Compare even when the email is unknown: skipping it would answer faster and reveal which emails have accounts
   const passwordMatch = await bcrypt.compare(password, user?.password ?? UNKNOWN_USER_HASH)
 
-  if (!user || !passwordMatch) {
+  // An unconfirmed user must not get another answer: whoever registers an email and logs in with the same
+  // password would learn that the email was new, which hideExistingEmails hides
+  const hideInactive = options.auth.hideExistingEmails && !user?.active
+
+  if (!user || !passwordMatch || hideInactive) {
     throw createError({
       statusCode: 401,
       statusMessage: 'Invalid email or password',

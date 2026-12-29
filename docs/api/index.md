@@ -44,6 +44,7 @@ Register a new user account with email confirmation.
 - User account is created in inactive state
 - Confirmation email is sent automatically
 - An unconfirmed registration whose confirmation link has expired (24 hours) does not count as existing: registering the email again replaces it. The user keeps its `id`
+- With `auth.hideExistingEmails: true` a login before the confirmation answers `401` like a wrong password, not `403`
 - With `auth.hideExistingEmails: true` the response is only `{ message }`, the same for a new and an existing email, and the owner of an existing email is notified by email
 - Password must meet strength requirements
 - Requires `/register` to be in the auth whitelist
