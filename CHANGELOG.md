@@ -1,6 +1,23 @@
 # Changelog
 
 
+## v1.55.1
+
+[compare changes](https://github.com/rrd108/nuxt-users/compare/v1.55.0...v1.55.1)
+
+### 🩹 Fixes
+
+- Do not reveal new emails through the login with hideExistingEmails ([3196e44](https://github.com/rrd108/nuxt-users/commit/3196e44))
+- Keep the last login time when the cleanup deletes expired tokens ([eb68d86](https://github.com/rrd108/nuxt-users/commit/eb68d86))
+
+### 🏡 Chore
+
+- Update docs timestamp ([1d51be7](https://github.com/rrd108/nuxt-users/commit/1d51be7))
+
+### ❤️ Contributors
+
+- Rrd108 ([@rrd108](https://github.com/rrd108))
+
 ## v1.55.0
 
 [compare changes](https://github.com/rrd108/nuxt-users/compare/v1.54.2...v1.55.0)
