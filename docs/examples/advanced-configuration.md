@@ -31,6 +31,7 @@ export default defineNuxtConfig({
       host: process.env.MAILER_HOST,
       port: Number(process.env.MAILER_PORT) || 587,
       secure: process.env.MAILER_SECURE === 'true',
+      requireTLS: true, // Never send without TLS
       auth: {
         user: process.env.MAILER_USER,
         pass: process.env.MAILER_PASS
@@ -543,6 +544,7 @@ With these advanced configurations, you can:
 - [ ] `siteUrl` set to the public app URL
 - [ ] Database credentials kept out of the repository
 - [ ] Email provider set up (`mailer.defaults.from` included)
+- [ ] `mailer.requireTLS: true` set, unless `mailer.secure` is `true`
 
 ✅ **Security Hardened**
 - [ ] Strong password policies (`passwordValidation`)

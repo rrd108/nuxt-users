@@ -1,7 +1,7 @@
-import { createTransport } from 'nodemailer'
 import { findUserByEmail, updateUserPassword, revokeUserTokens, useDb } from '../utils'
 import { escapeHtml } from '../utils/escape-html'
 import { deletePasskeysForUser } from '../utils/passkey'
+import { createMailTransport } from '../utils/mail-transport'
 import { isMailerConfigured, reportUndeliveredLink } from '../utils/mailer-configured'
 import { issueEmailToken, consumeEmailToken, EMAIL_TOKEN_TTL_HOURS } from '../utils/email-token'
 import type { ModuleOptions } from 'nuxt-users/utils'
@@ -51,15 +51,7 @@ export const sendPasswordResetLink = async (
     return
   }
 
-  const transporter = createTransport({
-    host: options.mailer.host,
-    port: options.mailer.port,
-    secure: options.mailer.secure,
-    auth: {
-      user: options.mailer.auth.user,
-      pass: options.mailer.auth.pass,
-    },
-  })
+  const transporter = createMailTransport(options.mailer)
 
   try {
     await transporter.sendMail({

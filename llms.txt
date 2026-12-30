@@ -39,6 +39,7 @@ export interface RuntimeModuleOptions {
     host: string
     port: number
     secure?: boolean
+    requireTLS?: boolean          // default: false; recommended in production with secure: false (refuses to send without STARTTLS)
     auth: {
       user: string
       pass: string

@@ -17,6 +17,7 @@ vi.mock('../../src/runtime/server/utils/email-token', async (importOriginal) => 
 
 const { sendPasswordResetLink } = await import('../../src/runtime/server/services/password')
 const { sendConfirmationEmail } = await import('../../src/runtime/server/services/registration')
+const { notifyEmailChanged } = await import('../../src/runtime/server/services/email-change')
 const { findUserByEmail } = await import('../../src/runtime/server/utils')
 const { issueEmailToken } = await import('../../src/runtime/server/utils/email-token')
 
@@ -27,7 +28,7 @@ const BASE_URL = 'https://app.example.com'
 type ReceivedMail = { from: string, to: string, credentials: string, data: string }
 
 /** A minimal SMTP server that accepts AUTH PLAIN and stores every message */
-const startSmtpServer = async (received: ReceivedMail[]): Promise<Server> => {
+const startSmtpServer = async (received: ReceivedMail[], commands: string[]): Promise<Server> => {
   const server = createServer((socket) => {
     let mail: ReceivedMail = { from: '', to: '', credentials: '', data: '' }
     let buffer = ''
@@ -36,6 +37,7 @@ const startSmtpServer = async (received: ReceivedMail[]): Promise<Server> => {
 
     const handleCommand = (line: string) => {
       const command = line.toUpperCase()
+      commands.push(command)
       if (command.startsWith('EHLO')) return reply('250-localhost\r\n250 AUTH PLAIN')
       if (command.startsWith('AUTH PLAIN ')) {
         mail.credentials = Buffer.from(line.slice('AUTH PLAIN '.length), 'base64').toString()
@@ -94,11 +96,13 @@ const decodeQuotedPrintable = (data: string) => data
 describe('Mail delivery over SMTP', () => {
   let server: Server
   let received: ReceivedMail[]
+  let commands: string[]
   let options: ModuleOptions
 
   beforeEach(async () => {
     received = []
-    server = await startSmtpServer(received)
+    commands = []
+    server = await startSmtpServer(received, commands)
     options = {
       ...defaultOptions,
       mailer: {
@@ -143,6 +147,26 @@ describe('Mail delivery over SMTP', () => {
     expect(data).toContain('Subject: Confirm your email address')
     expect(data).toContain('Hi New User evil. com,')
     expect(data).toContain(`${BASE_URL}/api/nuxt-users/confirm-email?token=plain-token&email=new%40example.com`)
+  })
+
+  // The test server does not support STARTTLS, like a connection whose STARTTLS offer was stripped
+  it.each([
+    ['password reset', (config: ModuleOptions) => sendPasswordResetLink('user@example.com', config, BASE_URL)],
+    ['confirmation', (config: ModuleOptions) => sendConfirmationEmail('new@example.com', 'New User', 'plain-token', config, BASE_URL)],
+    ['email change', (config: ModuleOptions) => notifyEmailChanged('old@example.com', 'new@example.com', config)]
+  ])('with requireTLS sends neither the credentials nor the %s email without TLS', async (_kind, send) => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      await send({ ...options, mailer: { ...options.mailer!, requireTLS: true } }).catch(() => {})
+
+      expect(error).toHaveBeenCalled()
+      expect(received).toHaveLength(0)
+      expect(commands).toContain('STARTTLS')
+      expect(commands.filter(command => /^(?:AUTH|MAIL|RCPT|DATA)/.test(command))).toEqual([])
+    }
+    finally {
+      error.mockRestore()
+    }
   })
 
   it('ships no SMTP server by default', () => {

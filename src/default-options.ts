@@ -22,6 +22,8 @@ export const defaultOptions: ModuleOptions = {
     host: '',
     port: 587,
     secure: false,
+    // Listed so NUXT_NUXT_USERS_MAILER_REQUIRE_TLS can override it
+    requireTLS: false,
     auth: {
       user: '',
       pass: '',

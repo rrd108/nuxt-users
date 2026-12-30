@@ -1,6 +1,6 @@
-import { createTransport } from 'nodemailer'
 import type { ModuleOptions } from 'nuxt-users/utils'
 import { escapeHtml } from '../utils/escape-html'
+import { createMailTransport } from '../utils/mail-transport'
 import { isMailerConfigured } from '../utils/mailer-configured'
 
 /**
@@ -15,15 +15,7 @@ export const notifyEmailChanged = async (previousEmail: string, newEmail: string
 
   const safeNewEmail = escapeHtml(newEmail)
   try {
-    const transporter = createTransport({
-      host: options.mailer!.host,
-      port: options.mailer!.port,
-      secure: options.mailer!.secure,
-      auth: {
-        user: options.mailer!.auth.user,
-        pass: options.mailer!.auth.pass,
-      },
-    })
+    const transporter = createMailTransport(options.mailer)
     await transporter.sendMail({
       from: options.mailer!.defaults?.from || '"Nuxt Users" <noreply@example.com>',
       to: previousEmail,

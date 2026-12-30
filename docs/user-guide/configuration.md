@@ -213,6 +213,7 @@ NUXT_NUXT_USERS_CONNECTOR_OPTIONS_DATABASE=myapp_production
 # Email (follows runtimeConfig.nuxtUsers.mailer.* pattern)
 NUXT_NUXT_USERS_MAILER_HOST=smtp.gmail.com
 NUXT_NUXT_USERS_MAILER_PORT=587
+NUXT_NUXT_USERS_MAILER_REQUIRE_TLS=true
 NUXT_NUXT_USERS_MAILER_AUTH_USER=noreply@myapp.com
 NUXT_NUXT_USERS_MAILER_AUTH_PASS=app_specific_password
 NUXT_NUXT_USERS_MAILER_DEFAULTS_FROM="My App <noreply@myapp.com>"
@@ -538,6 +539,7 @@ nuxtUsers: {
     host: 'smtp.gmail.com',
     port: 587,
     secure: false,
+    requireTLS: true, // Recommended: never send without TLS
     auth: {
       user: 'your-email@gmail.com',
       pass: 'your-app-password' // Use App Password, not regular password
@@ -549,6 +551,12 @@ nuxtUsers: {
   passwordResetUrl: '/reset-password'
 }
 ```
+
+#### Require TLS
+
+With `secure: false` (port 587) the connection starts unencrypted and is upgraded with STARTTLS **if the server offers it**. Someone who can change the traffic can remove that offer, and the SMTP credentials and the reset links are then sent in clear text. Set `requireTLS: true` in production: if the connection cannot be upgraded, nothing is sent and the error is logged. The default is `false`, because local SMTP servers often have no TLS.
+
+With `secure: true` (port 465) the connection uses TLS from the start and `requireTLS` has no effect.
 
 ### Other Email Providers
 

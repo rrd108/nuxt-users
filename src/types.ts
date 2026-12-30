@@ -372,6 +372,13 @@ export interface MailerOptions {
   host: string
   port: number
   secure?: boolean // true for 465, false for other ports
+  /**
+   * Refuse to send when the connection cannot be upgraded to TLS (STARTTLS). Without it, a server or an attacker
+   * in between that does not offer STARTTLS gets the credentials and the email links in clear text.
+   * Has no effect with `secure: true`, which uses TLS from the start.
+   * @default false
+   */
+  requireTLS?: boolean
   auth: {
     user: string // email user
     pass: string // email password

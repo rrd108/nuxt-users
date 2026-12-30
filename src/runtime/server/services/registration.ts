@@ -1,8 +1,8 @@
-import { createTransport } from 'nodemailer'
 import bcrypt from 'bcrypt'
 import { findUserByEmail, useDb, USER_EMAIL_ALREADY_EXISTS_MESSAGE } from '../utils'
 import { escapeHtml } from '../utils/escape-html'
 import { withoutAutoLinks } from '../../utils/registration-input'
+import { createMailTransport } from '../utils/mail-transport'
 import { isMailerConfigured, reportUndeliveredLink } from '../utils/mailer-configured'
 import { affectedRows } from '../utils/affected-rows'
 import { issueEmailToken, consumeEmailToken, checkEmailToken, isTokenExpired, EMAIL_TOKEN_TTL_HOURS } from '../utils/email-token'
@@ -24,9 +24,6 @@ interface RegistrationResult {
   user?: RegisteredUser
   message: string
 }
-
-const createMailTransport = ({ host, port, secure, auth }: NonNullable<ModuleOptions['mailer']>) =>
-  createTransport({ host, port, secure, auth: { user: auth.user, pass: auth.pass } })
 
 /** Keeps work going after the response is sent, e.g. `event.waitUntil` */
 type RunInBackground = (work: Promise<void>) => void
