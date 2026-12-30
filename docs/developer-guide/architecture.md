@@ -120,6 +120,20 @@ const hashedPassword = await bcrypt.hash(userData.password, 10)
 - Character type requirements (uppercase, lowercase, numbers, special)
 - Common password prevention
 
+#### User changes
+
+**User changes module** (`server/services/user-changes.ts`): the changes that an admin or the user makes to an existing user go through one of its operations. (Registration and Google login write their own fields.) Each one checks who may make the change, makes it in a safe order, and then ends the access and sends the notice the change calls for. The API handlers only read the request and pass it on.
+
+| Operation | Used by | Afterwards |
+| --- | --- | --- |
+| `updateUserByAdmin` | `PATCH /:id` | A new password ends every session of the user and removes their passkeys; deactivating ends every session |
+| `deleteUserByAdmin` | `DELETE /:id` | Ends every session of the user; `hardDelete` also removes their passkeys |
+| `updateOwnProfile` | `PATCH /me` | Sessions and passkeys stay |
+| `changeOwnPassword` | `PATCH /password` | Ends the user's other sessions, passkeys stay |
+| `resetPassword` | `POST /password/reset` | Ends every session of the user and removes their passkeys |
+
+A changed email address is always reported to the previous address. A refused change is thrown as an HTTP error that can be sent to the client as it is. They are tested against a real database in `test/user-changes.test.ts`. The exported `updateUser`, `updateUserPassword` and `deleteUser` are the building blocks below them: `updateUserPassword` ends no sessions and checks no caller.
+
 ### 4. Authorization System
 
 #### Role-Based Access Control (RBAC)

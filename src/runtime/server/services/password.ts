@@ -1,10 +1,9 @@
-import { findUserByEmail, updateUserPassword, revokeUserTokens, useDb } from '../utils'
+import { findUserByEmail } from '../utils'
 import { escapeHtml } from '../utils/escape-html'
 import { logEmail, logErrorMessage } from '../utils/log-value'
-import { deletePasskeysForUser } from '../utils/passkey'
 import { createMailTransport } from '../utils/mail-transport'
 import { isMailerConfigured, reportUndeliveredLink } from '../utils/mailer-configured'
-import { issueEmailToken, consumeEmailToken, EMAIL_TOKEN_TTL_HOURS } from '../utils/email-token'
+import { issueEmailToken, EMAIL_TOKEN_TTL_HOURS } from '../utils/email-token'
 import type { ModuleOptions } from 'nuxt-users/utils'
 
 const TOKEN_EXPIRATION_HOURS = EMAIL_TOKEN_TTL_HOURS.password_reset
@@ -97,55 +96,4 @@ If you did not request this password reset, please ignore this email.`,
     console.error(`[Nuxt Users] Failed to send password reset email to user ${user.id} (${logEmail(storedEmail)}):`, logErrorMessage(error))
     // Handle email sending failure (e.g., log, notify admin)
   }
-}
-
-/** Ends every session and removes every passkey of a user whose password was replaced without the old one */
-const revokeAllAccess = async (userId: number, options: ModuleOptions): Promise<void> => {
-  await revokeUserTokens(userId, options)
-  await deletePasskeysForUser(options, userId).catch((error) => {
-    console.warn(`[Nuxt Users] Could not delete the passkeys of user ${userId} after a password reset:`, logErrorMessage(error))
-  })
-}
-
-/**
- * Sets another user's password on behalf of an administrator. As with a password reset, whoever had
- * access before must not keep it: every session and passkey of the user is removed.
- */
-export const setPasswordByAdmin = async (
-  user: { id: number, email: string },
-  newPassword: string,
-  options: ModuleOptions
-): Promise<void> => {
-  await updateUserPassword(user.email, newPassword, options)
-  await revokeAllAccess(user.id, options)
-}
-
-/**
- * Resets the user's password using a valid token.
- */
-export const resetPassword = async (
-  token: string,
-  email: string, // Added email to quickly find the token
-  newPassword: string,
-  options: ModuleOptions): Promise<boolean> => {
-  if (!await consumeEmailToken(email, token, 'password_reset', options)) {
-    return false
-  }
-
-  // Update user's password
-  await updateUserPassword(email, newPassword, options)
-
-  // The reset link was sent to this address, so its owner has just proven it
-  const db = await useDb(options)
-  await db.sql`UPDATE {${options.tables.users}} SET email_verified_at = CURRENT_TIMESTAMP WHERE email = ${email}`
-
-  // Log out every existing session and remove every passkey: whoever had access before the reset
-  // (a stolen session, or a passkey an intruder added) must not keep it. The user registers passkeys again.
-  const user = await findUserByEmail(email, options)
-  if (user) {
-    await revokeAllAccess(user.id, options)
-  }
-
-  console.log(`[Nuxt Users] Password reset successful for email: ${logEmail(email)}`)
-  return true
 }

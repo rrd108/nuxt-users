@@ -17,13 +17,13 @@ vi.mock('#imports', () => ({
 vi.mock('../../src/runtime/server/utils/user', () => ({
   createUser: vi.fn(),
   findUserById: vi.fn(),
-  updateUser: vi.fn(),
-  deleteUser: vi.fn(),
   USER_EMAIL_ALREADY_EXISTS_MESSAGE: 'A user with this email already exists'
 }))
 
-vi.mock('../../src/runtime/server/services/email-change', () => ({
-  notifyEmailChanged: vi.fn()
+// The rules of updates and deletes are tested against a real database in test/user-changes.test.ts
+vi.mock('../../src/runtime/server/services/user-changes', () => ({
+  updateUserByAdmin: vi.fn(),
+  deleteUserByAdmin: vi.fn()
 }))
 
 // Import the api endpoints after mocking
@@ -50,14 +50,15 @@ describe('User API Routes', () => {
     const h3 = await import('h3')
     const imports = await import('#imports')
     const utilsUser = await import('../../src/runtime/server/utils/user')
+    const userChanges = await import('../../src/runtime/server/services/user-changes')
 
     mockReadBody = h3.readBody as ReturnType<typeof vi.fn>
     mockCreateError = h3.createError as ReturnType<typeof vi.fn>
     mockUseRuntimeConfig = imports.useRuntimeConfig as ReturnType<typeof vi.fn>
     mockCreateUser = utilsUser.createUser as ReturnType<typeof vi.fn>
     mockFindUserById = utilsUser.findUserById as ReturnType<typeof vi.fn>
-    mockUpdateUser = utilsUser.updateUser as ReturnType<typeof vi.fn>
-    mockDeleteUser = utilsUser.deleteUser as ReturnType<typeof vi.fn>
+    mockUpdateUser = userChanges.updateUserByAdmin as ReturnType<typeof vi.fn>
+    mockDeleteUser = userChanges.deleteUserByAdmin as ReturnType<typeof vi.fn>
 
     testOptions = defaultOptions
     mockUseRuntimeConfig.mockReturnValue({ nuxtUsers: testOptions })
@@ -164,31 +165,20 @@ describe('User API Routes', () => {
       // @ts-expect-error - mockEvent is a mock object
       mockEvent.path = '/api/nuxt-users/2'
       mockEvent.context.params = { id: '2' }
-      mockFindUserById.mockResolvedValue(regularUser)
     })
 
     it('should update user successfully', async () => {
       const updates = { name: 'Updated Name' }
+      const caller = { ...regularUser, id: 1, role: 'admin' }
+      mockEvent.context.nuxtUsers = { user: caller }
       mockReadBody.mockResolvedValue(updates)
       mockUpdateUser.mockResolvedValue({ ...regularUser, ...updates })
 
       const response = await userUpdateApiEndpoint.default(mockEvent)
 
       expect(mockReadBody).toHaveBeenCalledWith(mockEvent)
-      expect(mockUpdateUser).toHaveBeenCalledWith(2, updates, testOptions)
+      expect(mockUpdateUser).toHaveBeenCalledWith(caller, 2, updates, testOptions)
       expect(response.user.name).toBe('Updated Name')
-    })
-
-    it('notifies the previous address when an admin changes the email', async () => {
-      const { notifyEmailChanged } = await import('../../src/runtime/server/services/email-change')
-      const { findUserById } = await import('../../src/runtime/server/utils/user')
-      vi.mocked(findUserById).mockResolvedValue({ ...regularUser, email: 'old@example.com' } as never)
-      mockReadBody.mockResolvedValue({ email: 'new@example.com' })
-      mockUpdateUser.mockResolvedValue({ ...regularUser, email: 'new@example.com' })
-
-      await userUpdateApiEndpoint.default(mockEvent)
-
-      expect(notifyEmailChanged).toHaveBeenCalledWith('old@example.com', 'new@example.com', testOptions)
     })
 
     it('should return 400 for invalid user ID', async () => {
@@ -202,25 +192,10 @@ describe('User API Routes', () => {
         statusMessage: 'Invalid user ID'
       })
     })
-
-    it('should not let the authenticated user change their own active status', async () => {
-      mockEvent.context.nuxtUsers = { user: regularUser }
-      mockReadBody.mockResolvedValue({ active: false })
-      mockCreateError.mockImplementation((e) => {
-        throw e
-      })
-
-      await expect(userUpdateApiEndpoint.default(mockEvent)).rejects.toEqual({
-        statusCode: 403,
-        statusMessage: 'You cannot change your own active status.'
-      })
-      expect(mockUpdateUser).not.toHaveBeenCalled()
-    })
   })
 
   describe('auth.roleManagers', () => {
     const manager = { ...regularUser, id: 5, role: 'manager' }
-    const admin = { ...regularUser, id: 1, role: 'admin' }
     const throwingCreateError = () => mockCreateError.mockImplementation((e) => {
       throw e
     })
@@ -228,58 +203,6 @@ describe('User API Routes', () => {
     beforeEach(() => {
       throwingCreateError()
       mockEvent.context.params = { id: '2' }
-    })
-
-    it('refuses a role change from a role that is not a role manager, including its own', async () => {
-      mockEvent.context.nuxtUsers = { user: manager }
-      mockFindUserById.mockResolvedValue(manager)
-      mockEvent.context.params = { id: '5' }
-      mockReadBody.mockResolvedValue({ role: 'admin' })
-
-      await expect(userUpdateApiEndpoint.default(mockEvent)).rejects.toMatchObject({ statusCode: 403 })
-      expect(mockUpdateUser).not.toHaveBeenCalled()
-    })
-
-    it('lets a non-manager edit other fields, and send the unchanged role', async () => {
-      mockEvent.context.nuxtUsers = { user: manager }
-      mockFindUserById.mockResolvedValue(regularUser)
-      mockReadBody.mockResolvedValue({ name: 'Renamed', role: 'user' })
-      mockUpdateUser.mockResolvedValue({ ...regularUser, name: 'Renamed' })
-
-      await expect(userUpdateApiEndpoint.default(mockEvent)).resolves.toMatchObject({ user: { name: 'Renamed' } })
-    })
-
-    it('refuses edits and deletes of a role manager by a non-manager', async () => {
-      mockEvent.context.nuxtUsers = { user: manager }
-      mockFindUserById.mockResolvedValue(admin)
-      mockReadBody.mockResolvedValue({ email: 'taken@example.com' })
-
-      await expect(userUpdateApiEndpoint.default(mockEvent)).rejects.toMatchObject({ statusCode: 403 })
-      await expect(userDeleteApiEndpoint.default(mockEvent)).rejects.toMatchObject({ statusCode: 403 })
-      expect(mockUpdateUser).not.toHaveBeenCalled()
-      expect(mockDeleteUser).not.toHaveBeenCalled()
-    })
-
-    it('lets an admin (the default role manager) change roles', async () => {
-      mockEvent.context.nuxtUsers = { user: admin }
-      mockFindUserById.mockResolvedValue(regularUser)
-      mockReadBody.mockResolvedValue({ role: 'admin' })
-      mockUpdateUser.mockResolvedValue({ ...regularUser, role: 'admin' })
-
-      await expect(userUpdateApiEndpoint.default(mockEvent)).resolves.toMatchObject({ user: { role: 'admin' } })
-    })
-
-    it('follows a configured list instead of the default', async () => {
-      mockUseRuntimeConfig.mockReturnValue({ nuxtUsers: { ...testOptions, auth: { ...testOptions.auth, roleManagers: ['manager'] } } })
-      mockEvent.context.nuxtUsers = { user: manager }
-      mockFindUserById.mockResolvedValue(regularUser)
-      mockReadBody.mockResolvedValue({ role: 'manager' })
-      mockUpdateUser.mockResolvedValue({ ...regularUser, role: 'manager' })
-
-      await expect(userUpdateApiEndpoint.default(mockEvent)).resolves.toBeDefined()
-
-      mockEvent.context.nuxtUsers = { user: admin }
-      await expect(userUpdateApiEndpoint.default(mockEvent)).rejects.toMatchObject({ statusCode: 403 })
     })
 
     it('lets a non-manager create users only with the default role', async () => {
@@ -302,11 +225,13 @@ describe('User API Routes', () => {
     })
 
     it('should delete user successfully', async () => {
+      const caller = { ...regularUser, id: 1, role: 'admin' }
+      mockEvent.context.nuxtUsers = { user: caller }
       mockDeleteUser.mockResolvedValue(undefined)
 
       const response = await userDeleteApiEndpoint.default(mockEvent)
 
-      expect(mockDeleteUser).toHaveBeenCalledWith(2, testOptions)
+      expect(mockDeleteUser).toHaveBeenCalledWith(caller, 2, testOptions)
       expect(response.success).toBe(true)
     })
 

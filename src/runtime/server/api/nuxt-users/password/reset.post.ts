@@ -1,9 +1,8 @@
 import { defineEventHandler, readBody, createError, H3Error } from 'h3'
-import { resetPassword } from '../../../services/password'
+import { resetPassword } from '../../../services/user-changes'
 import { logErrorMessage } from '../../../utils/log-value'
 import type { ModuleOptions } from 'nuxt-users/utils'
 import { useRuntimeConfig } from '#imports'
-import { validatePassword, getPasswordValidationOptions } from '../../../../../utils'
 
 export default defineEventHandler(async (event) => {
   const body = await readBody(event)
@@ -20,15 +19,6 @@ export default defineEventHandler(async (event) => {
   }
   try {
     const options = useRuntimeConfig().nuxtUsers as ModuleOptions
-    const passwordOptions = getPasswordValidationOptions(options)
-    const passwordValidation = validatePassword(password, passwordOptions)
-    if (!passwordValidation.isValid) {
-      throw createError({
-        statusCode: 400,
-        statusMessage: `Password validation failed: ${passwordValidation.errors.join(', ')}`
-      })
-    }
-
     const success = await resetPassword(token, email, password, options)
 
     if (success) {
@@ -43,7 +33,7 @@ export default defineEventHandler(async (event) => {
   }
   catch (error: unknown) {
     console.error('[Nuxt Users] Error in reset-password endpoint:', logErrorMessage(error))
-    // If it's a known error from resetPassword, it might already be an H3Error
+    // A refused password is already an H3Error
     if (error instanceof H3Error) {
       throw error
     }

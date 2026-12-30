@@ -6,7 +6,8 @@ import { createUsersTable, createPasswordResetTokensTable, createPersonalAccessT
 import { addActiveToUsers } from '../src/runtime/server/utils/add-active-to-users'
 import { purgeExpiredEmailTokens } from '../src/runtime/server/utils/email-token'
 import { createPasskeyTables } from '../src/runtime/server/utils/create-passkey-tables'
-import { resetPassword, sendPasswordResetLink } from '../src/runtime/server/services/password'
+import { sendPasswordResetLink } from '../src/runtime/server/services/password'
+import { resetPassword } from '../src/runtime/server/services/user-changes'
 import { confirmUserEmail, confirmRegistration, registerUser } from '../src/runtime/server/services/registration'
 
 // The mail adapter is replaced so the tests can read the links that would be emailed
