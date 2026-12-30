@@ -43,6 +43,10 @@ const huBase: LocaleMessages = {
     passwordMismatch: 'A jelszavak nem egyeznek',
     submit: 'Regisztráció',
     submitting: 'Fiók létrehozása...',
+    nameEmpty: 'A név nem lehet üres',
+    nameTooLong: 'A név legfeljebb {0} karakter hosszú lehet',
+    nameInvalid: 'A név nem tartalmazhat linket vagy sortörést',
+    emailInvalid: 'Érvénytelen e-mail cím'
   },
   resetPassword: {
     titleReset: 'Jelszó visszaállítás',

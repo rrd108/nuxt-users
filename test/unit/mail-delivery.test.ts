@@ -135,13 +135,13 @@ describe('Mail delivery over SMTP', () => {
   })
 
   it('delivers the confirmation email', async () => {
-    await sendConfirmationEmail('new@example.com', 'New User', 'plain-token', options, BASE_URL)
+    await sendConfirmationEmail('new@example.com', 'New User evil.com', 'plain-token', options, BASE_URL)
 
     expect(received).toHaveLength(1)
     expect(received[0]).toMatchObject({ from: 'noreply@example.com', to: 'new@example.com' })
     const data = decodeQuotedPrintable(received[0]!.data)
     expect(data).toContain('Subject: Confirm your email address')
-    expect(data).toContain('Hi New User,')
+    expect(data).toContain('Hi New User evil. com,')
     expect(data).toContain(`${BASE_URL}/api/nuxt-users/confirm-email?token=plain-token&email=new%40example.com`)
   })
 

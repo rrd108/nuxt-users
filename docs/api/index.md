@@ -36,7 +36,8 @@ Register a new user account with email confirmation.
 
 **Error Responses:**
 - `400 Bad Request`: Missing required fields (email, name, password)
-- `400 Bad Request`: Invalid email format
+- `400 Bad Request`: Invalid email, with `data.reason: 'email_invalid'`. Only a plain address is accepted, without a display name or a second recipient
+- `400 Bad Request`: Invalid name, with `data.reason` `'name_empty'`, `'name_too_long'` (over 100 characters) or `'name_invalid'` (contains a link or a line break)
 - `400 Bad Request`: Password validation failed
 - `400 Bad Request`: User with this email already exists (not with `auth.hideExistingEmails`)
 

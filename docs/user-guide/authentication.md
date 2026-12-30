@@ -267,6 +267,8 @@ export default defineNuxtConfig({
 }
 ```
 
+The name and email are used in the confirmation mail, so the name can have at most 100 characters and no links or line breaks, and the email must be a plain address (not `Name <user@example.com>`). Otherwise the answer is `400` with a `data.reason` of `name_empty`, `name_too_long`, `name_invalid` or `email_invalid`, which `NUsersRegisterForm` shows translated (`register.*` locale keys).
+
 An email that already has a user is rejected with `400` and `A user with this email already exists`. Set [`auth.hideExistingEmails`](./configuration.md#hiding-existing-emails-on-registration) to answer it like a new one: the response is then only `{ message }`, and the owner is notified by email.
 
 ### Email Confirmation

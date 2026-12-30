@@ -228,6 +228,10 @@ register: {
   submitting: 'Creating Account...'
   alreadyHaveAccount: 'Already have an account?'
   signInLink: 'Sign in here'
+  nameEmpty: 'Name cannot be empty'
+  nameTooLong: 'Name cannot be longer than {0} characters'  // {0} is replaced with parameter
+  nameInvalid: 'Name cannot contain links or line breaks'
+  emailInvalid: 'Please provide a valid email address'
 }
 ```
 

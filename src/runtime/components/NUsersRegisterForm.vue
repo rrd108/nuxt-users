@@ -5,6 +5,7 @@ import type { UserWithoutPassword, RuntimeModuleOptions, PasswordValidationResul
 import { useRuntimeConfig } from '#imports'
 import { validatePassword } from 'nuxt-users/utils'
 import { useNuxtUsersLocale } from '../composables/useNuxtUsersLocale'
+import { MAX_NAME_LENGTH, type RegistrationInputProblem } from '../utils/registration-input'
 
 const { public: { nuxtUsers } } = useRuntimeConfig()
 const { passwordValidation } = nuxtUsers as RuntimeModuleOptions
@@ -91,6 +92,21 @@ const isFormValid = computed(() => {
     && (passwordValidationResult.value?.isValid ?? false)
 })
 
+const problemMessages: Record<RegistrationInputProblem, () => string> = {
+  name_empty: () => t('register.nameEmpty'),
+  name_too_long: () => t('register.nameTooLong', [MAX_NAME_LENGTH]),
+  name_invalid: () => t('register.nameInvalid'),
+  email_invalid: () => t('register.emailInvalid')
+}
+
+/** The translated message of a refused name or email; undefined for every other error */
+const getProblemMessage = (err: unknown): string | undefined => {
+  const reason = (err as { data?: { data?: { reason?: string } } } | null)?.data?.data?.reason
+  return reason && Object.hasOwn(problemMessages, reason)
+    ? problemMessages[reason as RegistrationInputProblem]()
+    : undefined
+}
+
 const handleSubmit = async () => {
   if (!isFormValid.value) {
     error.value = 'Please fill all fields correctly'
@@ -132,11 +148,11 @@ const handleSubmit = async () => {
     }
   }
   catch (err: unknown) {
-    const errorMessage = err && typeof err === 'object' && 'data' in err && err.data && typeof err.data === 'object' && 'statusMessage' in err.data
+    const errorMessage = getProblemMessage(err) ?? (err && typeof err === 'object' && 'data' in err && err.data && typeof err.data === 'object' && 'statusMessage' in err.data
       ? String(err.data.statusMessage)
       : err instanceof Error
         ? err.message
-        : 'Registration failed'
+        : 'Registration failed')
     error.value = errorMessage
     emit('error', errorMessage)
   }
@@ -173,6 +189,7 @@ const handleSubmit = async () => {
             v-model="formData.name"
             type="text"
             name="name"
+            :maxlength="MAX_NAME_LENGTH"
             :placeholder="props.namePlaceholder || t('register.namePlaceholder')"
             required
           >

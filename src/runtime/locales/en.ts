@@ -54,7 +54,11 @@ export const en: LocaleMessages = {
     submit: 'Create Account',
     submitting: 'Creating Account...',
     alreadyHaveAccount: 'Already have an account?',
-    signInLink: 'Sign in here'
+    signInLink: 'Sign in here',
+    nameEmpty: 'Name cannot be empty',
+    nameTooLong: 'Name cannot be longer than {0} characters',
+    nameInvalid: 'Name cannot contain links or line breaks',
+    emailInvalid: 'Please provide a valid email address'
   },
   resetPassword: {
     titleReset: 'Reset Password',

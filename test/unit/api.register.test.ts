@@ -81,6 +81,18 @@ describe('API: Registration', async () => {
     })).rejects.toThrow()
   })
 
+  it.each([
+    [{ name: 'Win at https://evil.example' }, 'name_invalid'],
+    [{ name: 'John\nDoe' }, 'name_invalid'],
+    [{ name: 'a'.repeat(101) }, 'name_too_long'],
+    [{ email: 'Foo<victim@example.com>' }, 'email_invalid']
+  ])('refuses %j, which would end up in the confirmation mail', async (input, reason) => {
+    await expect($fetch('/api/nuxt-users/register', {
+      method: 'POST',
+      body: { email: 'refused@example.com', name: 'Test User', password: 'testpass123', ...input }
+    })).rejects.toMatchObject({ statusCode: 400, data: { data: { reason } } })
+  })
+
   it('should reject registration with missing fields', async () => {
     const uniqueEmail = `test-${Date.now()}-${Math.random().toString(36).substr(2, 9)}@example.com`
     await expect($fetch('/api/nuxt-users/register', {

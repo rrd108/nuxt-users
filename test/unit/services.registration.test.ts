@@ -295,7 +295,7 @@ describe('Registration Service', () => {
 
       const mailOptions = mockSendMail.mock.calls[0]?.[0]
       expect(mailOptions.html).not.toContain('<a href="https://evil.example">')
-      expect(mailOptions.html).toContain('&lt;/h2&gt;&lt;a href=&quot;https://evil.example&quot;&gt;Verify&lt;/a&gt;')
+      expect(mailOptions.html).toContain('&lt;/h2&gt;&lt;a href=&quot;https://evil. example&quot;&gt;Verify&lt;/a&gt;')
     })
   })
 })

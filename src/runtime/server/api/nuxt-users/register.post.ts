@@ -1,8 +1,16 @@
-import { createError, defineEventHandler, readBody } from 'h3'
+import { createError, defineEventHandler, isError, readBody } from 'h3'
 import { useRuntimeConfig } from '#imports'
 import { registerUser } from '../../services/registration'
 import { getSiteUrl } from '../../utils/site-url'
+import { findRegistrationInputProblem, MAX_NAME_LENGTH, type RegistrationInputProblem } from '../../../utils/registration-input'
 import type { ModuleOptions } from 'nuxt-users/utils'
+
+const PROBLEM_MESSAGES: Record<RegistrationInputProblem, string> = {
+  name_empty: 'Name cannot be empty',
+  name_too_long: `Name cannot be longer than ${MAX_NAME_LENGTH} characters`,
+  name_invalid: 'Name cannot contain links or line breaks',
+  email_invalid: 'Please provide a valid email address'
+}
 
 export default defineEventHandler(async (event) => {
   try {
@@ -18,20 +26,13 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    // Validate email format
-    const emailRegex = /^[^\s@]+@[^\s@][^\s.@]*\.[^\s@]+$/
-    if (!emailRegex.test(body.email)) {
+    // Both end up in the confirmation mail
+    const problem = findRegistrationInputProblem(body.name, body.email)
+    if (problem) {
       throw createError({
         statusCode: 400,
-        statusMessage: 'Please provide a valid email address'
-      })
-    }
-
-    // Validate name length
-    if (body.name.trim().length < 1) {
-      throw createError({
-        statusCode: 400,
-        statusMessage: 'Name cannot be empty'
+        statusMessage: PROBLEM_MESSAGES[problem],
+        data: { reason: problem }
       })
     }
 
@@ -57,7 +58,8 @@ export default defineEventHandler(async (event) => {
     if (error instanceof Error) {
       throw createError({
         statusCode: 400,
-        statusMessage: error.message
+        statusMessage: error.message,
+        data: isError(error) ? error.data : undefined
       })
     }
 

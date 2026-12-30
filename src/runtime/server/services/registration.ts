@@ -2,6 +2,7 @@ import { createTransport } from 'nodemailer'
 import bcrypt from 'bcrypt'
 import { findUserByEmail, useDb, USER_EMAIL_ALREADY_EXISTS_MESSAGE } from '../utils'
 import { escapeHtml } from '../utils/escape-html'
+import { withoutAutoLinks } from '../../utils/registration-input'
 import { isMailerConfigured, reportUndeliveredLink } from '../utils/mailer-configured'
 import { affectedRows } from '../utils/affected-rows'
 import { issueEmailToken, consumeEmailToken, checkEmailToken, isTokenExpired, EMAIL_TOKEN_TTL_HOURS } from '../utils/email-token'
@@ -272,7 +273,8 @@ export const sendConfirmationEmail = async (
 
   const confirmationLink = confirmationUrl.toString()
   // name is user-supplied: escape everything interpolated into the HTML body
-  const safeName = escapeHtml(name)
+  const shownName = withoutAutoLinks(name)
+  const safeName = escapeHtml(shownName)
   const safeLink = escapeHtml(confirmationLink)
 
   if (!isMailerConfigured(options)) {
@@ -287,7 +289,7 @@ export const sendConfirmationEmail = async (
       from: options.mailer.defaults?.from || '"Nuxt Users" <noreply@example.com>',
       to: email,
       subject: 'Confirm your email address',
-      text: `Hi ${name},
+      text: `Hi ${shownName},
 
 Welcome! Please click the following link to confirm your email address and activate your account:
 
