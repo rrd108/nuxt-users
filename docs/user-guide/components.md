@@ -451,6 +451,8 @@ export default defineNuxtConfig({
 |------|------|---------|-------------|
 | `successTitle` | `string` | `'Email Confirmed!'` | Title for successful confirmation |
 | `errorTitle` | `string` | `'Confirmation Failed'` | Title for failed confirmation |
+| `successMessage` | `string` | from the locale | Message for successful confirmation |
+| `errorMessage` | `string` | from the locale | Message for failed confirmation |
 | `loginButtonText` | `string` | `'Continue to Login'` | Text for the login button |
 | `loginUrl` | `string` | `'/login'` | URL to redirect to for login |
 | `showLoginButton` | `boolean` | `true` | Whether to show the login button |
@@ -458,8 +460,10 @@ export default defineNuxtConfig({
 #### URL Parameters
 
 The component automatically reads these query parameters:
-- `status` - Either `'success'` or `'error'`
-- `message` - The message to display to the user
+- `token` and `email` - From the link in the registration email; the component asks for the password
+- `status` - `'success'` or `'error'` shows that state directly. Any other value counts as an error
+
+Text from the URL is never shown, because anyone can craft a link. To change the messages, use the `successMessage` and `errorMessage` props or the [locale texts](./localization.md).
 
 #### Customization Slots
 
@@ -495,9 +499,9 @@ The component automatically reads these query parameters:
 
 1. **User registers** using `NUsersRegisterForm`
 2. **Confirmation email sent** with link to `/api/nuxt-users/confirm-email?token=...&email=...`
-3. **User clicks link** - API processes the confirmation
-4. **API redirects** to `/email-confirmation?status=success&message=...`
-5. **User sees friendly page** instead of raw JSON
+3. **User clicks link** - API redirects to `/email-confirmation?token=...&email=...`
+4. **User enters the password** chosen at registration, which confirms the account
+5. **User sees the success or error state**
 
 ### NUsersPasskeyLoginButton
 

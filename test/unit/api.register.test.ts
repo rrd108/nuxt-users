@@ -137,10 +137,26 @@ describe('API: Registration', async () => {
       }
     })
 
-    // Should get HTML page that contains the error message
+    // Should get the confirmation page in its error state
     expect(typeof response).toBe('string')
-    expect(response).toContain('html') // It's an HTML response
-    // The error message will be in the URL or page content
-    expect(response).toMatch(/Token.*email.*required/i)
+    expect(response).toContain('The confirmation link is invalid or has expired.')
+  })
+
+  describe('confirmation page', () => {
+    // Without the scripts: the Nuxt payload holds the requested URL, which is not shown
+    const renderedPage = async (query: Record<string, string>) =>
+      (await $fetch<string>('/email-confirmation', { query })).replace(/<script[\s\S]*?<\/script>/g, '')
+
+    it.each([
+      ['success', 'Your email has been confirmed and your account is now active.'],
+      ['error', 'The confirmation link is invalid or has expired.'],
+      ['Call-555-now', 'The confirmation link is invalid or has expired.']
+    ])('shows only its own message for status=%s', async (status, ownMessage) => {
+      const page = await renderedPage({ status, message: 'Your account is locked, call 555-1234' })
+
+      expect(page).toContain(ownMessage)
+      expect(page).not.toContain('account is locked')
+      expect(page).not.toContain('Call-555-now')
+    })
   })
 })

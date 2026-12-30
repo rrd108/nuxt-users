@@ -14,7 +14,6 @@ export default defineEventHandler(async (event) => {
   const redirectUrl = new URL(options.emailConfirmationUrl, 'http://localhost')
   if (!query.token || !query.email) {
     redirectUrl.searchParams.set('status', 'error')
-    redirectUrl.searchParams.set('message', 'Token and email are required')
   }
   else {
     redirectUrl.searchParams.set('token', String(query.token))

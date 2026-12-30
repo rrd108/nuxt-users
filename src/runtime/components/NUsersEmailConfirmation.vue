@@ -7,10 +7,15 @@ const { t } = useNuxtUsersLocale()
 const { public: { nuxtUsers } } = useRuntimeConfig()
 const apiBasePath = (nuxtUsers as { apiBasePath?: string })?.apiBasePath || '/api/nuxt-users'
 
-// Get status and message from URL query parameters
+// Anyone can craft the URL: it only selects one of the component's own messages, and its text is never shown.
+// An unknown status counts as an error
 const route = useRoute()
-const status = computed(() => route.query.status as string)
-const message = computed(() => route.query.message as string)
+const status = computed(() => {
+  if (!route.query.status) {
+    return null
+  }
+  return route.query.status === 'success' ? 'success' : 'error'
+})
 const token = computed(() => typeof route.query.token === 'string' ? route.query.token : '')
 const email = computed(() => typeof route.query.email === 'string' ? route.query.email : '')
 
@@ -23,7 +28,6 @@ const submitting = ref(false)
 const showPasswordForm = computed(() => !confirmed.value && !status.value && Boolean(token.value && email.value))
 const isSuccess = computed(() => confirmed.value === 'success' || (!confirmed.value && status.value === 'success'))
 const isError = computed(() => confirmed.value === 'error' || (!confirmed.value && status.value === 'error'))
-const shownMessage = computed(() => confirmed.value ? '' : message.value)
 
 const confirm = async () => {
   if (!password.value || submitting.value) {
@@ -104,7 +108,7 @@ const _props = withDefaults(defineProps<Props>(), {
               {{ _props.successTitle || t('emailConfirmation.successTitle') }}
             </h1>
             <div class="n-users-success-message">
-              {{ shownMessage || _props.successMessage || t('emailConfirmation.successMessage') }}
+              {{ _props.successMessage || t('emailConfirmation.successMessage') }}
             </div>
           </slot>
         </div>
@@ -164,7 +168,7 @@ const _props = withDefaults(defineProps<Props>(), {
               {{ _props.errorTitle || t('emailConfirmation.errorTitle') }}
             </h1>
             <div class="n-users-error-message">
-              {{ shownMessage || _props.errorMessage || t('emailConfirmation.errorMessage') }}
+              {{ _props.errorMessage || t('emailConfirmation.errorMessage') }}
             </div>
           </slot>
         </div>
