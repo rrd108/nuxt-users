@@ -185,6 +185,13 @@ export const updateUser = async (id: number, userData: Partial<User>, options: M
   // A new address is not verified until its owner proves it (confirmation or a password reset link)
   const previousEmail = userData.email !== undefined ? (await findUserById(id, options))?.email : undefined
 
+  if (userData.email !== undefined && userData.email !== previousEmail) {
+    const owner = await findUserByEmail(userData.email, options)
+    if (owner && owner.id !== id) {
+      throw new Error(USER_EMAIL_ALREADY_EXISTS_MESSAGE)
+    }
+  }
+
   for (const field of fieldsToUpdate) {
     await db.sql`UPDATE {${usersTable}} SET {${field}} = ${userData[field]} WHERE id = ${id}`
   }

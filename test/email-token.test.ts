@@ -75,7 +75,7 @@ describe('Email token module', () => {
     await consumeEmailToken('x@example.com\r\n[Nuxt Users] forged', 'wrong', 'password_reset', testOptions)
 
     expect(log.mock.calls.map(call => call.join(' '))).toEqual([
-      '[Nuxt Users] Invalid password_reset token for email: x@example.com\\u000d\\u000a[Nuxt Users] forged'
+      '[Nuxt Users] Invalid password_reset token for email: x***@example.com\\u000d\\u000a[Nuxt Users] forged'
     ])
     log.mockRestore()
   })

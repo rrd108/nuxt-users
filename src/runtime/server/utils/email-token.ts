@@ -3,7 +3,7 @@ import bcrypt from 'bcrypt'
 import type { ModuleOptions } from 'nuxt-users/utils'
 import { useDb } from './db'
 import { affectedRows } from './affected-rows'
-import { logValue } from './log-value'
+import { logEmail } from './log-value'
 
 /**
  * Email token module: the single-use, time-limited secrets sent in email links (see GLOSSARY.md).
@@ -127,19 +127,19 @@ export const consumeEmailToken = async (email: string, token: string, purpose: E
   const row = result.rows[0] ?? await findLegacyToken(email, token, purpose, options)
 
   if (!row) {
-    console.log(`[Nuxt Users] Invalid ${purpose} token for email: ${logValue(email)}`)
+    console.log(`[Nuxt Users] Invalid ${purpose} token for email: ${logEmail(email)}`)
     return false
   }
 
   // Deleting first makes the token single use even under concurrent requests
   const deleted = await db.sql`DELETE FROM {${table}} WHERE id = ${row.id}`
   if (affectedRows(deleted) !== 1) {
-    console.log(`[Nuxt Users] ${purpose} token for email ${logValue(email)} was already used`)
+    console.log(`[Nuxt Users] ${purpose} token for email ${logEmail(email)} was already used`)
     return false
   }
 
   if (isTokenExpired(row.created_at, row.db_now, EMAIL_TOKEN_TTL_HOURS[purpose])) {
-    console.log(`[Nuxt Users] Expired ${purpose} token for email: ${logValue(email)}`)
+    console.log(`[Nuxt Users] Expired ${purpose} token for email: ${logEmail(email)}`)
     return false
   }
 

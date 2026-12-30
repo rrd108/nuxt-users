@@ -79,7 +79,7 @@ describe('Password Service', () => {
       await sendPasswordResetLink('x@example.com\r\n[Nuxt Users] forged', testOptions, 'https://app.example.com')
 
       expect(log).toHaveBeenCalledTimes(1)
-      expect(log.mock.calls[0]!.join(' ')).toMatch(/x@example\.com\\u000d\\u000a\[Nuxt Users\] forged$/)
+      expect(log.mock.calls[0]!.join(' ')).toMatch(/x\*\*\*@example\.com\\u000d\\u000a\[Nuxt Users\] forged$/)
       log.mockRestore()
     })
 

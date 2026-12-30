@@ -218,6 +218,16 @@ describe('User Utilities (src/utils/user.ts)', () => {
       await expect(updateUser(createdUser.id, { role: 'moderator' }, testOptions)).rejects.toThrow(/Invalid role/)
     })
 
+    it('says when the new email belongs to another user, but accepts the own one in another case', async () => {
+      await createUser({ email: 'taken@example.com', name: 'Taken', password: 'password123' }, testOptions)
+      const user = await createUser({ email: 'mover@example.com', name: 'Mover', password: 'password123' }, testOptions)
+
+      await expect(updateUser(user.id, { email: 'taken@example.com', name: 'Changed' }, testOptions)).rejects.toThrow('A user with this email already exists')
+      expect((await findUserById(user.id, testOptions))?.name).toBe('Mover')
+
+      expect((await updateUser(user.id, { email: 'Mover@example.com' }, testOptions)).email).toBe('Mover@example.com')
+    })
+
     it('should reject values that are not of the field type, leaving the user unchanged', async () => {
       const userData = { email: 'update-types@example.com', name: 'Original Name', password: 'password123' }
       const createdUser = await createUser(userData, testOptions)

@@ -456,12 +456,16 @@ const safeOperation = async () => {
 
 ### Logging Request Values
 
-A value from a request (also one stored from an earlier request, such as a user's email) can contain line breaks that forge log entries. Pass it through `logValue`, and log `logErrorMessage(error)` instead of the error itself when the error can carry request data. MySQL errors, for example, hold the whole query with its values, including password hashes. Both are in `src/runtime/server/utils/log-value.ts`.
+A value from a request (also one stored from an earlier request, such as a user's email) can contain line breaks that forge log entries. Pass it through `logValue`. Never log a full email address or a query string: use `logEmail(email)` (`j***@example.com`) and `logPath(event.path)`. Log `logErrorMessage(error)` instead of the error itself when the error can carry request data. MySQL errors, for example, hold the whole query with its values, including password hashes. The helpers are in `src/runtime/server/utils/log-value.ts`.
 
 ```ts
-console.log(`[Nuxt Users] Password reset requested for: ${logValue(email)}`)
+console.log(`[Nuxt Users] Password reset requested for: ${logEmail(email)}`)
 console.error('[Nuxt Users] Registration error:', logErrorMessage(error))
 ```
+
+### Errors Sent to the Browser
+
+Never put the message of a caught error in an HTTP answer: it can hold database details or configuration. `toClientError(error, 'Error updating user')` (`src/runtime/server/utils/client-error.ts`) passes on only the messages written for the user, and logs anything else and answers `500`. Add a new user-facing message to its list.
 
 ### Validation Pattern
 

@@ -1,5 +1,5 @@
 import type { ModuleOptions } from 'nuxt-users/utils'
-import { logValue } from './log-value'
+import { logEmail } from './log-value'
 
 /** The module ships no SMTP server: mail is sent only when the app configures a mailer host */
 export const isMailerConfigured = (options: ModuleOptions): options is ModuleOptions & { mailer: NonNullable<ModuleOptions['mailer']> } =>
@@ -11,8 +11,8 @@ export const isMailerConfigured = (options: ModuleOptions): options is ModuleOpt
  */
 export const reportUndeliveredLink = (kind: string, email: string, link: string): void => {
   if (process.env.NODE_ENV === 'production') {
-    console.error(`[Nuxt Users] No mailer configured (nuxtUsers.mailer.host): the ${kind} email to ${logValue(email)} was not sent.`)
+    console.error(`[Nuxt Users] No mailer configured (nuxtUsers.mailer.host): the ${kind} email to ${logEmail(email)} was not sent.`)
     return
   }
-  console.warn(`[Nuxt Users] No mailer configured: the ${kind} email to ${logValue(email)} was not sent. Its link, for development only: ${link}`)
+  console.warn(`[Nuxt Users] No mailer configured: the ${kind} email to ${logEmail(email)} was not sent. Its link, for development only: ${link}`)
 }

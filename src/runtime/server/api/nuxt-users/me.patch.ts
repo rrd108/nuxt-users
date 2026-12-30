@@ -4,6 +4,7 @@ import type { ModuleOptions, UserWithoutPassword } from 'nuxt-users/utils'
 import { useRuntimeConfig } from '#imports'
 import { updateUser, findUserById } from '../../utils'
 import { notifyEmailChanged } from '../../services/email-change'
+import { toClientError } from '../../utils/client-error'
 
 export default defineEventHandler(async (event) => {
   const { nuxtUsers } = useRuntimeConfig()
@@ -47,16 +48,7 @@ export default defineEventHandler(async (event) => {
     }
     return { user: updatedUser }
   }
-  catch (error: unknown) {
-    if (error instanceof Error) {
-      throw createError({
-        statusCode: 400,
-        statusMessage: error.message
-      })
-    }
-    throw createError({
-      statusCode: 400,
-      statusMessage: 'An unknown error occurred'
-    })
+  catch (error) {
+    throw toClientError(error, 'Error updating user', { prefix: false })
   }
 })

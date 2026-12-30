@@ -2,6 +2,7 @@ import { createError, defineEventHandler } from 'h3'
 import type { ModuleOptions } from 'nuxt-users/utils'
 import { useRuntimeConfig } from '#imports'
 import { findUserById } from '../../utils'
+import { toClientError } from '../../utils/client-error'
 
 export default defineEventHandler(async (event) => {
   const { nuxtUsers } = useRuntimeConfig()
@@ -31,15 +32,11 @@ export default defineEventHandler(async (event) => {
 
     return { user }
   }
-  catch (error: unknown) {
+  catch (error) {
     // Re-throw known HTTP errors (e.g., those created via createError)
     if (error && typeof error === 'object' && 'statusCode' in error) {
       throw error as unknown as Error
     }
-
-    throw createError({
-      statusCode: 500,
-      statusMessage: `Error fetching user: ${error instanceof Error ? error.message : String(error)}`
-    })
+    throw toClientError(error, 'Error fetching user')
   }
 })

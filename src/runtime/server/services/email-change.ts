@@ -1,6 +1,6 @@
 import type { ModuleOptions } from 'nuxt-users/utils'
 import { escapeHtml } from '../utils/escape-html'
-import { logErrorMessage, logValue } from '../utils/log-value'
+import { logEmail, logErrorMessage } from '../utils/log-value'
 import { createMailTransport } from '../utils/mail-transport'
 import { isMailerConfigured } from '../utils/mailer-configured'
 
@@ -10,7 +10,7 @@ import { isMailerConfigured } from '../utils/mailer-configured'
  */
 export const notifyEmailChanged = async (previousEmail: string, newEmail: string, options: ModuleOptions): Promise<void> => {
   if (!isMailerConfigured(options)) {
-    console.warn(`[Nuxt Users] No mailer configured: the email change notice for ${logValue(previousEmail)} was not sent`)
+    console.warn(`[Nuxt Users] No mailer configured: the email change notice for ${logEmail(previousEmail)} was not sent`)
     return
   }
 
@@ -34,9 +34,9 @@ If you made this change, you can ignore this email. If you did not, contact the 
         </div>
       `,
     })
-    console.log(`[Nuxt Users] Email change notice sent to ${logValue(previousEmail)}`)
+    console.log(`[Nuxt Users] Email change notice sent to ${logEmail(previousEmail)}`)
   }
   catch (error) {
-    console.error(`[Nuxt Users] Failed to send the email change notice to ${logValue(previousEmail)}:`, logErrorMessage(error))
+    console.error(`[Nuxt Users] Failed to send the email change notice to ${logEmail(previousEmail)}:`, logErrorMessage(error))
   }
 }

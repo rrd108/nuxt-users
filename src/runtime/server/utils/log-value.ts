@@ -15,7 +15,23 @@ export const logValue = (value: unknown): string => {
 }
 
 /**
- * The message of an error for a log line. Log this instead of the error itself wherever the error can carry
- * request data: mysql2 errors hold the whole query with its values, password hashes included.
+ * An email for a log line: enough to recognize the user in a support case, without putting the address in the log.
+ * Something else typed in the email field, possibly a password, is not logged at all.
  */
-export const logErrorMessage = (error: unknown): string => logValue(error instanceof Error ? error.message : error)
+export const logEmail = (email: unknown): string => {
+  const at = typeof email === 'string' ? email.lastIndexOf('@') : -1
+  return at < 1 ? '(not an email)' : logValue(`${[...email as string][0]}***${(email as string).slice(at)}`)
+}
+
+/** A request path for a log line, without the query: it can hold tokens and emails from the links in emails */
+export const logPath = (path: string): string => logValue(path.split('?')[0])
+
+const EMAIL_IN_TEXT = /[^\s@<>'"(),;:=]+(?=@)/gu
+
+/**
+ * The message of an error for a log line, with the emails in it masked. Log this instead of the error itself
+ * wherever the error can carry request data: mysql2 errors hold the whole query with its values,
+ * password hashes included.
+ */
+export const logErrorMessage = (error: unknown): string =>
+  logValue(error instanceof Error ? error.message : error).replace(EMAIL_IN_TEXT, name => `${[...name][0]}***`)

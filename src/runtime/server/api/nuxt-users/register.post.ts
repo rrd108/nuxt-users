@@ -2,6 +2,7 @@ import { createError, defineEventHandler, isError, readBody } from 'h3'
 import { useRuntimeConfig } from '#imports'
 import { registerUser } from '../../services/registration'
 import { getSiteUrl } from '../../utils/site-url'
+import { clientErrorStatus } from '../../utils/client-error'
 import { logErrorMessage } from '../../utils/log-value'
 import { findRegistrationInputProblem, MAX_NAME_LENGTH, type RegistrationInputProblem } from '../../../utils/registration-input'
 import type { ModuleOptions } from 'nuxt-users/utils'
@@ -20,7 +21,7 @@ export default defineEventHandler(async (event) => {
     const body = await readBody(event)
 
     // Validate required fields
-    if (!body.email || !body.name || !body.password) {
+    if (!body?.email || !body.name || !body.password) {
       throw createError({
         statusCode: 400,
         statusMessage: 'Email, name, and password are required'
@@ -56,12 +57,13 @@ export default defineEventHandler(async (event) => {
   catch (error) {
     console.error('[Nuxt Users] Registration error:', logErrorMessage(error))
 
-    if (error instanceof Error) {
-      throw createError({
-        statusCode: 400,
-        statusMessage: error.message,
-        data: isError(error) ? error.data : undefined
-      })
+    if (isError(error)) {
+      throw error
+    }
+
+    // Anything else is internal: a database error, or `siteUrl` missing from the configuration
+    if (clientErrorStatus(error)) {
+      throw createError({ statusCode: 400, statusMessage: (error as Error).message })
     }
 
     throw createError({

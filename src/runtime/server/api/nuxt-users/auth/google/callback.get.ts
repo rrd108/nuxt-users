@@ -10,7 +10,7 @@ import {
   startSession
 } from '../../../../utils'
 import { GoogleLinkRefusedError } from '../../../../utils/google-oauth'
-import { logErrorMessage, logValue } from '../../../../utils/log-value'
+import { logEmail, logErrorMessage, logValue } from '../../../../utils/log-value'
 import { OAUTH_STATE_COOKIE } from '../../../../../constants'
 
 export default defineEventHandler(async (event) => {
@@ -63,7 +63,7 @@ export default defineEventHandler(async (event) => {
 
     // Check if user was not found and auto-registration is disabled
     if (!user) {
-      console.warn(`[Nuxt Users] User not registered attempted Google OAuth login: ${logValue(googleUser.email)}`)
+      console.warn(`[Nuxt Users] User not registered attempted Google OAuth login: ${logEmail(googleUser.email)}`)
       const errorRedirect = options.auth.google.errorRedirect || '/login?error=user_not_registered'
       return sendRedirect(event, errorRedirect)
     }
@@ -74,14 +74,14 @@ export default defineEventHandler(async (event) => {
     }
     catch (error) {
       if (isError(error) && error.statusCode === 403) {
-        console.warn(`[Nuxt Users] Inactive user attempted Google OAuth login: ${logValue(user.email)}`)
+        console.warn(`[Nuxt Users] Inactive user attempted Google OAuth login: ${user.id} (${logEmail(user.email)})`)
         const errorRedirect = options.auth.google.errorRedirect || '/login?error=account_inactive'
         return sendRedirect(event, errorRedirect)
       }
       throw error
     }
 
-    console.log(`[Nuxt Users] Google OAuth login successful for user: ${logValue(user.email)}`)
+    console.log(`[Nuxt Users] Google OAuth login successful for user: ${user.id} (${logEmail(user.email)})`)
 
     // Redirect to success page with oauth_success flag
     const successRedirect = options.auth.google.successRedirect || '/'

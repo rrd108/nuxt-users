@@ -40,6 +40,7 @@ Register a new user account with email confirmation.
 - `400 Bad Request`: Invalid name, with `data.reason` `'name_empty'`, `'name_too_long'` (over 100 characters) or `'name_invalid'` (contains a link or a line break)
 - `400 Bad Request`: Password validation failed
 - `400 Bad Request`: User with this email already exists (not with `auth.hideExistingEmails`)
+- `500 Internal Server Error`: `Registration failed`. The cause (for example a database error, or a missing `siteUrl` in production) is only in the server log
 
 **Notes:**
 - User account is created in inactive state
@@ -266,6 +267,7 @@ All fields are optional. A missing or empty `password` keeps the current one. Se
 - `401 Unauthorized`: No authentication token or invalid token
 - `403 Forbidden`: User doesn't have permission to update users, or is trying to update their own active status or password. Users change their own password with [`PATCH /api/nuxt-users/password`](#update-password).
 - `404 Not Found`: User not found
+- `409 Conflict`: The new email belongs to another user
 
 ### Get Inactive Users
 
@@ -338,6 +340,11 @@ Update the current user's profile information (e.g., name, email).
   "currentPassword": "the-current-password"
 }
 ```
+
+**Error Responses:**
+- `400 Bad Request`: Invalid value, or a missing or wrong `currentPassword`
+- `401 Unauthorized`: No authentication token or invalid token
+- `409 Conflict`: The new email belongs to another user
 
 **Notes:**
 - Users cannot change their own `role` or `active` status using this endpoint.

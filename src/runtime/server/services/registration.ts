@@ -1,7 +1,7 @@
 import bcrypt from 'bcrypt'
 import { findUserByEmail, useDb, USER_EMAIL_ALREADY_EXISTS_MESSAGE } from '../utils'
 import { escapeHtml } from '../utils/escape-html'
-import { logErrorMessage, logValue } from '../utils/log-value'
+import { logEmail, logErrorMessage } from '../utils/log-value'
 import { withoutAutoLinks } from '../../utils/registration-input'
 import { createMailTransport } from '../utils/mail-transport'
 import { isMailerConfigured, reportUndeliveredLink } from '../utils/mailer-configured'
@@ -225,7 +225,7 @@ const sendExistingUserEmail = async (
   baseUrl?: string
 ): Promise<void> => {
   if (!isMailerConfigured(options)) {
-    console.warn(`[Nuxt Users] No mailer configured (nuxtUsers.mailer.host): the existing user email to ${logValue(user.email)} was not sent.`)
+    console.warn(`[Nuxt Users] No mailer configured (nuxtUsers.mailer.host): the existing user email to ${logEmail(user.email)} was not sent.`)
     return
   }
 
@@ -250,7 +250,7 @@ const sendExistingUserEmail = async (
         </div>
       `,
   })
-  console.log(`[Nuxt Users] Existing user email sent to ${logValue(user.email)}`)
+  console.log(`[Nuxt Users] Existing user email sent to ${logEmail(user.email)}`)
 }
 
 /**
@@ -323,10 +323,10 @@ If you did not create an account, please ignore this email.`,
         </div>
       `,
     })
-    console.log(`[Nuxt Users] Confirmation email sent to ${logValue(email)}`)
+    console.log(`[Nuxt Users] Confirmation email sent to ${logEmail(email)}`)
   }
   catch (error) {
-    console.error(`[Nuxt Users] Failed to send confirmation email to ${logValue(email)}:`, logErrorMessage(error))
+    console.error(`[Nuxt Users] Failed to send confirmation email to ${logEmail(email)}:`, logErrorMessage(error))
     throw error
   }
 }
@@ -356,7 +356,7 @@ export const confirmRegistration = async (
     return 'invalid'
   }
   if (!await bcrypt.compare(password, stored.password)) {
-    console.log(`[Nuxt Users] Wrong password on email confirmation for: ${logValue(email)}`)
+    console.log(`[Nuxt Users] Wrong password on email confirmation for: ${logEmail(email)}`)
     return 'wrong_password'
   }
 
@@ -386,6 +386,6 @@ export const confirmUserEmail = async (
     WHERE email = ${email}
   `
 
-  console.log(`[Nuxt Users] Email confirmed and user activated for: ${logValue(email)}`)
+  console.log(`[Nuxt Users] Email confirmed and user activated for: ${logEmail(email)}`)
   return true
 }

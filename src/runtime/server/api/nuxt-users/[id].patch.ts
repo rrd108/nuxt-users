@@ -6,6 +6,7 @@ import { updateUser, findUserById } from '../../utils'
 import { notifyEmailChanged } from '../../services/email-change'
 import { setPasswordByAdmin } from '../../services/password'
 import { assertMayManageUser } from '../../utils/role-managers'
+import { toClientError } from '../../utils/client-error'
 
 export default defineEventHandler(async (event) => {
   const { nuxtUsers } = useRuntimeConfig()
@@ -82,19 +83,7 @@ export default defineEventHandler(async (event) => {
 
     return { user: updatedUser }
   }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  catch (error: any) {
-    const message = error?.message || 'Unknown error'
-    const isClientError = typeof message === 'string' && (
-      message.startsWith('Invalid role')
-      || message.startsWith('Invalid value')
-      || message.startsWith('Role ')
-      || message === 'User not found.'
-    )
-
-    throw createError({
-      statusCode: isClientError ? (message === 'User not found.' ? 404 : 400) : 500,
-      statusMessage: `Error updating user: ${message}`
-    })
+  catch (error) {
+    throw toClientError(error, 'Error updating user')
   }
 })

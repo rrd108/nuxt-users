@@ -3,6 +3,7 @@ import type { ModuleOptions, UserWithoutPassword } from 'nuxt-users/utils'
 import { useRuntimeConfig } from '#imports'
 import { deleteUser, findUserById } from '../../utils'
 import { assertMayManageUser } from '../../utils/role-managers'
+import { toClientError } from '../../utils/client-error'
 
 export default defineEventHandler(async (event) => {
   const { nuxtUsers } = useRuntimeConfig()
@@ -29,11 +30,7 @@ export default defineEventHandler(async (event) => {
 
     return { success: true }
   }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  catch (error: any) {
-    throw createError({
-      statusCode: 500,
-      statusMessage: `Error deleting user: ${error.message}`
-    })
+  catch (error) {
+    throw toClientError(error, 'Error deleting user')
   }
 })

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { logErrorMessage, logValue } from '../../src/runtime/server/utils/log-value'
+import { logEmail, logErrorMessage, logPath, logValue } from '../../src/runtime/server/utils/log-value'
 
 describe('logValue', () => {
   it('leaves a normal value as it is', () => {
@@ -38,5 +38,31 @@ describe('logErrorMessage', () => {
 
   it('accepts something thrown that is not an error', () => {
     expect(logErrorMessage('plain\ntext')).toBe('plain\\u000atext')
+  })
+})
+
+describe('logEmail', () => {
+  it.each([
+    ['john.doe@example.com', 'j***@example.com'],
+    ['árvíz@example.hu', 'á***@example.hu'],
+    ['x@example.com\r\n[Nuxt Users] forged', 'x***@example.com\\u000d\\u000a[Nuxt Users] forged'],
+    // Someone can type a password in the email field
+    ['MySecret-123', '(not an email)'],
+    [{ a: 1 }, '(not an email)']
+  ])('%j becomes %s', (value, expected) => {
+    expect(logEmail(value)).toBe(expected)
+  })
+})
+
+describe('logPath', () => {
+  it('leaves out the query, which can hold tokens and emails', () => {
+    expect(logPath('/reset-password?token=secret&email=a%40example.com')).toBe('/reset-password')
+  })
+})
+
+describe('emails in error messages', () => {
+  it('are masked', () => {
+    expect(logErrorMessage(new Error('Duplicate entry \'john@example.com\' for key; 550 <jane@example.com> rejected')))
+      .toBe('Duplicate entry \'j***@example.com\' for key; 550 <j***@example.com> rejected')
   })
 })

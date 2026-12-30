@@ -2,6 +2,7 @@ import { createError, defineEventHandler, getQuery } from 'h3'
 import type { ModuleOptions } from 'nuxt-users/utils'
 import { useRuntimeConfig } from '#imports'
 import { useDb, getLastLoginTimes } from '../../utils'
+import { toClientError } from '../../utils/client-error'
 
 export default defineEventHandler(async (event) => {
   const { nuxtUsers } = useRuntimeConfig()
@@ -62,10 +63,7 @@ export default defineEventHandler(async (event) => {
       }
     }
   }
-  catch (error: unknown) {
-    throw createError({
-      statusCode: 500,
-      statusMessage: `Error fetching users: ${error instanceof Error ? error.message : String(error)}`
-    })
+  catch (error) {
+    throw toClientError(error, 'Error fetching users')
   }
 })

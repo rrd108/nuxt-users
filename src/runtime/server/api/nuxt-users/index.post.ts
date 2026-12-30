@@ -1,8 +1,9 @@
 import { createError, defineEventHandler, readBody } from 'h3'
 import type { ModuleOptions, UserWithoutPassword } from 'nuxt-users/utils'
 import { useRuntimeConfig } from '#imports'
-import { createUser, USER_EMAIL_ALREADY_EXISTS_MESSAGE } from '../../utils'
+import { createUser } from '../../utils'
 import { assertMayManageUser } from '../../utils/role-managers'
+import { toClientError } from '../../utils/client-error'
 
 export default defineEventHandler(async (event) => {
   const { nuxtUsers } = useRuntimeConfig()
@@ -36,26 +37,7 @@ export default defineEventHandler(async (event) => {
 
     return { user: newUser }
   }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  catch (error: any) {
-    const message = error?.message || 'Unknown error'
-
-    if (message === USER_EMAIL_ALREADY_EXISTS_MESSAGE) {
-      throw createError({
-        statusCode: 409,
-        statusMessage: message
-      })
-    }
-
-    const isClientError = typeof message === 'string' && (
-      message.startsWith('Invalid role')
-      || message.startsWith('Role ')
-      || message.startsWith('Password validation')
-    )
-
-    throw createError({
-      statusCode: isClientError ? 400 : 500,
-      statusMessage: `Error creating user: ${message}`
-    })
+  catch (error) {
+    throw toClientError(error, 'Error creating user')
   }
 })
