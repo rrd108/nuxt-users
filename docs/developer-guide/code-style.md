@@ -168,7 +168,7 @@ try {
   const result = await db.sql`SELECT * FROM users`
   return result.rows
 } catch (error) {
-  console.error('[Nuxt Users] Database query failed:', error)
+  console.error('[Nuxt Users] Database query failed:', logErrorMessage(error))
   throw new Error('Failed to fetch users')
 }
 
@@ -448,10 +448,19 @@ const safeOperation = async () => {
     const result = await riskyOperation()
     return result
   } catch (error) {
-    console.error('[Nuxt Users] Operation failed:', error)
+    console.error('[Nuxt Users] Operation failed:', logErrorMessage(error))
     throw new Error('Operation failed')
   }
 }
+```
+
+### Logging Request Values
+
+A value from a request (also one stored from an earlier request, such as a user's email) can contain line breaks that forge log entries. Pass it through `logValue`, and log `logErrorMessage(error)` instead of the error itself when the error can carry request data. MySQL errors, for example, hold the whole query with its values, including password hashes. Both are in `src/runtime/server/utils/log-value.ts`.
+
+```ts
+console.log(`[Nuxt Users] Password reset requested for: ${logValue(email)}`)
+console.error('[Nuxt Users] Registration error:', logErrorMessage(error))
 ```
 
 ### Validation Pattern

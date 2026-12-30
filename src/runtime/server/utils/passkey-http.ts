@@ -2,6 +2,7 @@ import { createError } from 'h3'
 import type { ModuleOptions, PasskeyAcceptedCredentials } from 'nuxt-users/utils'
 import { getAcceptedPasskeyCredentials, PasskeyError } from '../services/passkey'
 import type { Passkey } from './passkey'
+import { logErrorMessage } from './log-value'
 
 /** Passkeys are an opt-in feature: without auth.passkey every passkey endpoint answers 404 */
 export const assertPasskeysEnabled = (options: ModuleOptions) => {
@@ -26,7 +27,7 @@ export const rethrowPasskeyError = (error: unknown): never => {
   if (error instanceof PasskeyError) {
     throw createError({ statusCode: error.statusCode, statusMessage: error.message, data: error.data })
   }
-  console.error('[Nuxt Users] Passkey error:', error)
+  console.error('[Nuxt Users] Passkey error:', logErrorMessage(error))
   throw createError({ statusCode: 500, statusMessage: 'Passkey request failed' })
 }
 
@@ -39,7 +40,7 @@ export const acceptedPasskeyCredentialsFor = async (options: ModuleOptions, user
     return await getAcceptedPasskeyCredentials(options, userId)
   }
   catch (error) {
-    console.warn('[Nuxt Users] Could not list the accepted passkeys for the Signal API:', error)
+    console.warn('[Nuxt Users] Could not list the accepted passkeys for the Signal API:', logErrorMessage(error))
     return null
   }
 }

@@ -1,5 +1,6 @@
 import { defineEventHandler, readBody, createError, H3Error } from 'h3'
-import { resetPassword } from '../../../services/password' // Adjusted path
+import { resetPassword } from '../../../services/password'
+import { logErrorMessage } from '../../../utils/log-value'
 import type { ModuleOptions } from 'nuxt-users/utils'
 import { useRuntimeConfig } from '#imports'
 import { validatePassword, getPasswordValidationOptions } from '../../../../../utils'
@@ -41,12 +42,7 @@ export default defineEventHandler(async (event) => {
     }
   }
   catch (error: unknown) {
-    if (error instanceof Error) {
-      console.error('[Nuxt Users] Error in reset-password endpoint:', error.message)
-    }
-    if (!(error instanceof Error)) {
-      console.error('[Nuxt Users] Error in reset-password endpoint:', error)
-    }
+    console.error('[Nuxt Users] Error in reset-password endpoint:', logErrorMessage(error))
     // If it's a known error from resetPassword, it might already be an H3Error
     if (error instanceof H3Error) {
       throw error

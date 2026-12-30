@@ -164,6 +164,16 @@ describe('Google OAuth HTTP Callback Handler', () => {
     expect(mockSendRedirect).toHaveBeenCalledWith(mockEvent, '/login?error=oauth_failed')
   })
 
+  it('logs the OAuth error param on a single line', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    mockGetQuery.mockReturnValue({ error: 'denied\r\n[Nuxt Users] forged', state: 'valid-state' })
+
+    await (callbackHandler as unknown as Handler)(mockEvent)
+
+    expect(error).toHaveBeenCalledWith('[Nuxt Users] Google OAuth error:', 'denied\\u000d\\u000a[Nuxt Users] forged')
+    error.mockRestore()
+  })
+
   it('should handle user not found (auto-registration disabled)', async () => {
     // Arrange
     mockGetQuery.mockReturnValue({ code: 'valid-code', state: 'valid-state' })

@@ -392,6 +392,18 @@ describe('Passkey service', () => {
       await expect(finishPasskeyLogin(options, authenticationResponse(challenge))).rejects.toMatchObject({ statusCode: 401 })
     })
 
+    it('logs what the browser sent on a single line when the verification fails', async () => {
+      await storePasskeyFor(user.id)
+      const { challenge } = await beginPasskeyLogin(options)
+      // The real library quotes the origin from the response in its message
+      vi.mocked(webauthn.verifyAuthenticationResponse).mockRejectedValue(new Error('Unexpected origin "x\n[Nuxt Users] forged"'))
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+      await expect(finishPasskeyLogin(options, authenticationResponse(challenge))).rejects.toMatchObject({ statusCode: 401 })
+      expect(warn).toHaveBeenCalledWith('[Nuxt Users] Passkey login verification failed:', 'Unexpected origin "x\\u000a[Nuxt Users] forged"')
+      warn.mockRestore()
+    })
+
     it('rejects a counter that went backwards, which hints at a cloned credential', async () => {
       await storePasskeyFor(user.id, 10)
       const { challenge } = await beginPasskeyLogin(options)

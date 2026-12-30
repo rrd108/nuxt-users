@@ -1,6 +1,7 @@
 import bcrypt from 'bcrypt'
 import { findUserByEmail, useDb, USER_EMAIL_ALREADY_EXISTS_MESSAGE } from '../utils'
 import { escapeHtml } from '../utils/escape-html'
+import { logErrorMessage, logValue } from '../utils/log-value'
 import { withoutAutoLinks } from '../../utils/registration-input'
 import { createMailTransport } from '../utils/mail-transport'
 import { isMailerConfigured, reportUndeliveredLink } from '../utils/mailer-configured'
@@ -81,7 +82,7 @@ export const registerUser = async (
     ? sendExistingUserEmail(owner, options, baseUrl)
     : startEmailConfirmation(userData, options, baseUrl)
   ).catch((error: unknown) => {
-    console.error('[Nuxt Users] Could not finish the registration in the background:', error)
+    console.error('[Nuxt Users] Could not finish the registration in the background:', logErrorMessage(error))
   }))
   return { message: REGISTRATION_MESSAGE }
 }
@@ -208,7 +209,7 @@ const startEmailConfirmation = async (
   }
   catch (emailError) {
     // Log email error but don't fail the registration
-    console.error('[Nuxt Users] Failed to send confirmation email, but user was created successfully:', emailError)
+    console.error('[Nuxt Users] Failed to send confirmation email, but user was created successfully:', logErrorMessage(emailError))
     // In test environments or when email is misconfigured, we still want to return success
     // The user was created successfully, just the email sending failed
   }
@@ -224,7 +225,7 @@ const sendExistingUserEmail = async (
   baseUrl?: string
 ): Promise<void> => {
   if (!isMailerConfigured(options)) {
-    console.warn(`[Nuxt Users] No mailer configured (nuxtUsers.mailer.host): the existing user email to ${user.email} was not sent.`)
+    console.warn(`[Nuxt Users] No mailer configured (nuxtUsers.mailer.host): the existing user email to ${logValue(user.email)} was not sent.`)
     return
   }
 
@@ -249,7 +250,7 @@ const sendExistingUserEmail = async (
         </div>
       `,
   })
-  console.log(`[Nuxt Users] Existing user email sent to ${user.email}`)
+  console.log(`[Nuxt Users] Existing user email sent to ${logValue(user.email)}`)
 }
 
 /**
@@ -322,10 +323,10 @@ If you did not create an account, please ignore this email.`,
         </div>
       `,
     })
-    console.log(`[Nuxt Users] Confirmation email sent to ${email}`)
+    console.log(`[Nuxt Users] Confirmation email sent to ${logValue(email)}`)
   }
   catch (error) {
-    console.error(`[Nuxt Users] Failed to send confirmation email to ${email}:`, error)
+    console.error(`[Nuxt Users] Failed to send confirmation email to ${logValue(email)}:`, logErrorMessage(error))
     throw error
   }
 }
@@ -355,7 +356,7 @@ export const confirmRegistration = async (
     return 'invalid'
   }
   if (!await bcrypt.compare(password, stored.password)) {
-    console.log(`[Nuxt Users] Wrong password on email confirmation for: ${email}`)
+    console.log(`[Nuxt Users] Wrong password on email confirmation for: ${logValue(email)}`)
     return 'wrong_password'
   }
 
@@ -385,6 +386,6 @@ export const confirmUserEmail = async (
     WHERE email = ${email}
   `
 
-  console.log(`[Nuxt Users] Email confirmed and user activated for: ${email}`)
+  console.log(`[Nuxt Users] Email confirmed and user activated for: ${logValue(email)}`)
   return true
 }

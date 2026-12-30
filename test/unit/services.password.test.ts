@@ -72,6 +72,27 @@ describe('Password Service', () => {
       expect(mockSendMail).not.toHaveBeenCalled()
     })
 
+    it('logs an unknown email on a single line', async () => {
+      const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+      vi.mocked(findUserByEmail).mockResolvedValue(null)
+
+      await sendPasswordResetLink('x@example.com\r\n[Nuxt Users] forged', testOptions, 'https://app.example.com')
+
+      expect(log).toHaveBeenCalledTimes(1)
+      expect(log.mock.calls[0]!.join(' ')).toMatch(/x@example\.com\\u000d\\u000a\[Nuxt Users\] forged$/)
+      log.mockRestore()
+    })
+
+    it('logs a refusal of the mail server on a single line', async () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+      mockSendMail.mockRejectedValue(new Error('550-5.1.1 rejected\n550 no such user'))
+
+      await sendPasswordResetLink(testUser.email, testOptions, 'https://app.example.com')
+
+      expect(error).toHaveBeenCalledWith(expect.stringContaining('Failed to send password reset email'), '550-5.1.1 rejected\\u000a550 no such user')
+      error.mockRestore()
+    })
+
     it('should return silently for a user who is not active', async () => {
       vi.mocked(findUserByEmail).mockResolvedValue({ ...testUser, active: false })
 

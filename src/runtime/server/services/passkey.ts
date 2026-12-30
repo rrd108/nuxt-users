@@ -19,6 +19,7 @@ import {
 } from '../utils/passkey'
 import type { Passkey } from '../utils/passkey'
 import { findUserById } from '../utils/user'
+import { logErrorMessage, logValue } from '../utils/log-value'
 
 /** An expected failure of a passkey ceremony, carrying the HTTP status the API should answer with */
 export class PasskeyError extends Error {
@@ -168,7 +169,7 @@ export const finishPasskeyRegistration = async (
     })
   }
   catch (error) {
-    console.warn('[Nuxt Users] Passkey registration verification failed:', error)
+    console.warn('[Nuxt Users] Passkey registration verification failed:', logErrorMessage(error))
     throw new PasskeyError('Passkey registration could not be verified', 400)
   }
   if (!verification.verified) {
@@ -245,7 +246,7 @@ export const finishPasskeyLogin = async (
   if (!passkey) {
     // Only after a valid challenge: the credential id comes from the browser and says nothing about accounts.
     // Naming it lets the browser drop the removed passkey from the authenticator (WebAuthn Signal API).
-    console.warn(`[Nuxt Users] Passkey login rejected: no stored passkey matches the credential id "${response.id}"`)
+    console.warn(`[Nuxt Users] Passkey login rejected: no stored passkey matches the credential id "${logValue(response.id)}"`)
     throw new PasskeyError('Unknown passkey', 401, { code: 'unknown_credential', rpId: config.rpID, credentialId: response.id })
   }
 
@@ -272,7 +273,7 @@ export const finishPasskeyLogin = async (
     })
   }
   catch (error) {
-    console.warn('[Nuxt Users] Passkey login verification failed:', error)
+    console.warn('[Nuxt Users] Passkey login verification failed:', logErrorMessage(error))
     throw invalid()
   }
   if (!verification.verified) {

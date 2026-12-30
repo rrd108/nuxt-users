@@ -1,5 +1,6 @@
 import { findUserByEmail, updateUserPassword, revokeUserTokens, useDb } from '../utils'
 import { escapeHtml } from '../utils/escape-html'
+import { logErrorMessage, logValue } from '../utils/log-value'
 import { deletePasskeysForUser } from '../utils/passkey'
 import { createMailTransport } from '../utils/mail-transport'
 import { isMailerConfigured, reportUndeliveredLink } from '../utils/mailer-configured'
@@ -20,14 +21,14 @@ export const sendPasswordResetLink = async (
   if (!user) {
     // To prevent email enumeration, we don't throw an error here.
     // Log this event server-side if desired.
-    console.log(`[Nuxt Users] Password reset requested for non-existent email: ${email}`)
+    console.log(`[Nuxt Users] Password reset requested for non-existent email: ${logValue(email)}`)
     return
   }
 
   // A deactivated or unconfirmed user cannot log in, so a reset would only reopen their account.
   // They get the same silent response as an unknown email.
   if (!user.active) {
-    console.log(`[Nuxt Users] Password reset requested for inactive user: ${email}`)
+    console.log(`[Nuxt Users] Password reset requested for inactive user: ${logValue(email)}`)
     return
   }
 
@@ -90,10 +91,10 @@ If you did not request this password reset, please ignore this email.`,
         </div>
       `,
     })
-    console.log(`[Nuxt Users] Password reset email sent to ${storedEmail}`)
+    console.log(`[Nuxt Users] Password reset email sent to ${logValue(storedEmail)}`)
   }
   catch (error) {
-    console.error(`[Nuxt Users] Failed to send password reset email to ${storedEmail}:`, error)
+    console.error(`[Nuxt Users] Failed to send password reset email to ${logValue(storedEmail)}:`, logErrorMessage(error))
     // Handle email sending failure (e.g., log, notify admin)
   }
 }
@@ -102,7 +103,7 @@ If you did not request this password reset, please ignore this email.`,
 const revokeAllAccess = async (userId: number, options: ModuleOptions): Promise<void> => {
   await revokeUserTokens(userId, options)
   await deletePasskeysForUser(options, userId).catch((error) => {
-    console.warn(`[Nuxt Users] Could not delete the passkeys of user ${userId} after a password reset:`, error)
+    console.warn(`[Nuxt Users] Could not delete the passkeys of user ${userId} after a password reset:`, logErrorMessage(error))
   })
 }
 
@@ -145,6 +146,6 @@ export const resetPassword = async (
     await revokeAllAccess(user.id, options)
   }
 
-  console.log(`[Nuxt Users] Password reset successful for email: ${email}`)
+  console.log(`[Nuxt Users] Password reset successful for email: ${logValue(email)}`)
   return true
 }

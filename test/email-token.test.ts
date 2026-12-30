@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import bcrypt from 'bcrypt'
 import type { Database } from 'db0'
 import type { DatabaseType, DatabaseConfig, ModuleOptions } from '../src/types'
@@ -67,6 +67,17 @@ describe('Email token module', () => {
     const token = await issueEmailToken(EMAIL, 'password_reset', testOptions)
 
     expect(await consumeEmailToken('someone-else@example.com', token, 'password_reset', testOptions)).toBe(false)
+  })
+
+  it('logs a refused email on a single line', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+
+    await consumeEmailToken('x@example.com\r\n[Nuxt Users] forged', 'wrong', 'password_reset', testOptions)
+
+    expect(log.mock.calls.map(call => call.join(' '))).toEqual([
+      '[Nuxt Users] Invalid password_reset token for email: x@example.com\\u000d\\u000a[Nuxt Users] forged'
+    ])
+    log.mockRestore()
   })
 
   it('accepts only the newest token of a purpose', async () => {

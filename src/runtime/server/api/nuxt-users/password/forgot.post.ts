@@ -1,5 +1,6 @@
 import { defineEventHandler, readBody, createError } from 'h3'
 import { sendPasswordResetLink } from '../../../services/password'
+import { logErrorMessage } from '../../../utils/log-value'
 import { getSiteUrl } from '../../../utils/site-url'
 import { useRuntimeConfig } from '#imports'
 import type { ModuleOptions } from 'nuxt-users/utils'
@@ -25,19 +26,14 @@ export default defineEventHandler(async (event) => {
     // Not awaited: only an active user's email takes the time to issue a token and send mail,
     // so waiting (or failing) would reveal which emails have accounts
     event.waitUntil(sendPasswordResetLink(email, options, baseUrl).catch((error: unknown) => {
-      console.error('[Nuxt Users] Could not send the password reset link:', error)
+      console.error('[Nuxt Users] Could not send the password reset link:', logErrorMessage(error))
     }))
 
     // Always return a success-like message to prevent email enumeration
     return { message: 'If a user with that email exists, a password reset link has been sent.' }
   }
   catch (error: unknown) {
-    if (error instanceof Error) {
-      console.error('[Nuxt Users] Error in forgot-password endpoint:', error.message)
-    }
-    if (!(error instanceof Error)) {
-      console.error('[Nuxt Users] Error in forgot-password endpoint:', error)
-    }
+    console.error('[Nuxt Users] Error in forgot-password endpoint:', logErrorMessage(error))
     // Do not reveal specific errors to the client to prevent enumeration or info leaks
     throw createError({
       statusCode: 500,

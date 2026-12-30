@@ -2,6 +2,7 @@ import { defineEventHandler, getRequestHeader, setResponseStatus } from 'h3'
 import { useRuntimeConfig } from '#imports'
 import { readSessionToken, getSessionUser, handleUnauthenticatedRequest, handleInvalidToken, handleUnauthorizedRequest } from '../utils'
 import { isProtectedServerPath, resolveAccess } from '../../utils/route-access'
+import { logValue } from '../utils/log-value'
 import type { ModuleOptions } from 'nuxt-users/utils'
 
 export default defineEventHandler(async (event) => {
@@ -18,7 +19,7 @@ export default defineEventHandler(async (event) => {
   // Static files, Nuxt internals, public pages and endpoints, and the whitelist need no session
   const anonymous = resolveAccess(path, event.method, options)
   if (anonymous.allowed) {
-    console.debug(`[Nuxt Users] authorization: public (${anonymous.reason}): ${path} (${event.method})`)
+    console.debug(`[Nuxt Users] authorization: public (${anonymous.reason}): ${logValue(path)} (${event.method})`)
     return
   }
 
@@ -55,6 +56,6 @@ export default defineEventHandler(async (event) => {
   // Request authorized
   // ============================================
 
-  console.debug(`[Nuxt Users] authorization: Authenticated request to ${path} for ${user.id} with role ${user.role}`)
+  console.debug(`[Nuxt Users] authorization: Authenticated request to ${logValue(path)} for ${user.id} with role ${user.role}`)
   return
 })

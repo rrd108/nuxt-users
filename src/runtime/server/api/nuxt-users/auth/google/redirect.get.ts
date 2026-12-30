@@ -4,6 +4,7 @@ import type { ModuleOptions } from 'nuxt-users/utils'
 import { useRuntimeConfig } from '#imports'
 import { createGoogleOAuth2Client, getGoogleAuthUrl } from '../../../../utils'
 import { OAUTH_STATE_COOKIE } from '../../../../../constants'
+import { logErrorMessage } from '../../../../utils/log-value'
 
 export default defineEventHandler(async (event) => {
   const { nuxtUsers } = useRuntimeConfig()
@@ -47,7 +48,7 @@ export default defineEventHandler(async (event) => {
     return sendRedirect(event, authUrl)
   }
   catch (error) {
-    console.error('[Nuxt Users] Google OAuth redirect error:', error)
+    console.error('[Nuxt Users] Google OAuth redirect error:', logErrorMessage(error))
     throw createError({
       statusCode: 500,
       statusMessage: 'Failed to initiate Google OAuth'

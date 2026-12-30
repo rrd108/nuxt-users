@@ -2,6 +2,7 @@ import { createError, defineEventHandler, isError, readBody } from 'h3'
 import { useRuntimeConfig } from '#imports'
 import { registerUser } from '../../services/registration'
 import { getSiteUrl } from '../../utils/site-url'
+import { logErrorMessage } from '../../utils/log-value'
 import { findRegistrationInputProblem, MAX_NAME_LENGTH, type RegistrationInputProblem } from '../../../utils/registration-input'
 import type { ModuleOptions } from 'nuxt-users/utils'
 
@@ -53,7 +54,7 @@ export default defineEventHandler(async (event) => {
     return result
   }
   catch (error) {
-    console.error('[Nuxt Users] Registration error:', error)
+    console.error('[Nuxt Users] Registration error:', logErrorMessage(error))
 
     if (error instanceof Error) {
       throw createError({
