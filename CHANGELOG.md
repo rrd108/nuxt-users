@@ -1,6 +1,33 @@
 # Changelog
 
 
+## v1.56.0
+
+[compare changes](https://github.com/rrd108/nuxt-users/compare/v1.55.1...v1.56.0)
+
+### 🚀 Enhancements
+
+- Add mailer.requireTLS to refuse sending mail without TLS ([0b904ee](https://github.com/rrd108/nuxt-users/commit/0b904ee))
+
+### 🩹 Fixes
+
+- Do not show message text from the URL on the email confirmation page ([86e4d1c](https://github.com/rrd108/nuxt-users/commit/86e4d1c))
+- Validate the name and email that registration puts in the confirmation mail ([05bc680](https://github.com/rrd108/nuxt-users/commit/05bc680))
+- Do not let request values forge log lines or leak a password hash ([2373e9f](https://github.com/rrd108/nuxt-users/commit/2373e9f))
+- Do not send internal errors to the browser or full emails to the log ([f50b311](https://github.com/rrd108/nuxt-users/commit/f50b311))
+
+### 💅 Refactors
+
+- Deepen user changes into one module ([2c80169](https://github.com/rrd108/nuxt-users/commit/2c80169))
+
+### 📖 Documentation
+
+- Correct the emailConfirmationUrl comment ([177b5c7](https://github.com/rrd108/nuxt-users/commit/177b5c7))
+
+### ❤️ Contributors
+
+- Rrd108 ([@rrd108](https://github.com/rrd108))
+
 ## v1.55.1
 
 [compare changes](https://github.com/rrd108/nuxt-users/compare/v1.55.0...v1.55.1)
