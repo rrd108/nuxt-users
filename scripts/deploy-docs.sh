@@ -3,9 +3,10 @@ set -euo pipefail
 
 # Configuration
 SERVER_HOST="nuxtusers_balarama"
-REMOTE_DOCS_PATH="/var/www/nuxt-users.webmania.cc/web/"
+# The deploy user is jailed (chroot) to the site folder, so these paths start at the site root, not at /var/www
+REMOTE_DOCS_PATH="/web/"
 # The deploy user can write only inside its own site folders: keep backups in private/, which is not served
-REMOTE_BACKUP_PATH="/var/www/nuxt-users.webmania.cc/private"
+REMOTE_BACKUP_PATH="/private"
 LOCAL_BUILD_PATH="docs/.vitepress/dist"
 
 # Colors for output
