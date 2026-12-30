@@ -147,8 +147,8 @@ export interface RuntimeModuleOptions {
    */
   passwordResetUrl?: string
   /**
-   * URL to redirect to after email confirmation (success or failure)
-   * Query parameters will be added: ?status=success|error&message=...
+   * Page the link in the confirmation email leads to, where the user enters their password
+   * Query parameters will be added: ?token=...&email=... (or ?status=error when one is missing)
    * @default '/login'
    */
   emailConfirmationUrl?: string
