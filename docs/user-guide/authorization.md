@@ -179,6 +179,7 @@ nuxtUsers: {
 - `/*` at the end - Matches the base path and all sub-paths under it (`/admin/*` matches `/admin` and `/admin/users/1`)
 - `*` inside a pattern - Matches exactly one path segment (`/api/*/users` matches `/api/admin/users`)
 - `**` - Matches any number of path segments
+- A page is matched with and without a trailing slash: `/about` also covers `/about/`. API routes and `protectedServerPrefixes` are matched exactly as requested
 - Patterns are matched against the whole path: `/api/*/users` does not match `/api/admin/users/1` or `/api/admin/users-export`. Use `/api/*/users/*` to include sub-paths
 
 ### Role Hierarchy
@@ -335,7 +336,7 @@ nuxtUsers: {
 **User can't access a route they should have access to:**
 - Check if the route is in the `whitelist` (whitelisted routes bypass permissions)
 - Verify the user's role matches the permissions configuration
-- Ensure the path pattern matches exactly (including leading/trailing slashes)
+- Ensure the path pattern matches exactly, including the leading slash (and, for API routes, a trailing slash)
 
 **All users are being redirected to login:**
 - Check if `permissions` is configured (empty permissions deny all access)

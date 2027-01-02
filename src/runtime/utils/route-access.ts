@@ -43,6 +43,16 @@ const DEFAULT_PASSWORD_RESET_URL = '/reset-password'
 /** The pathname only: routing ignores the query string and hash, so access checks must too */
 const toPathname = (path: string) => path.split(/[?#]/)[0] || '/'
 
+/**
+ * The spellings of a pathname that open the same route. Vue Router opens the same page with and without
+ * a trailing slash, so `/about/` is checked as `/about` too. Protected server paths stay strict and are
+ * checked only as requested.
+ */
+const routePathnames = (pathname: string, config: RouteAccessConfig): string[] =>
+  /[^/]\/$/.test(pathname) && !isProtectedServerPath(pathname, config)
+    ? [pathname, pathname.slice(0, -1)]
+    : [pathname]
+
 /** API routes are never treated as static files or Nuxt internals, even with a dot in the path */
 export const isApiPath = (path: string, apiBasePath: string = DEFAULT_API_BASE_PATH): boolean => {
   const pathname = toPathname(path)
@@ -81,8 +91,9 @@ export const getRouteAccess = (path: string, method: string, config: RouteAccess
     return { level: 'public', reason: 'static file or Nuxt internal', roles: [] }
   }
 
+  const pathnames = routePathnames(pathname, config)
   const resetUrl = config.passwordResetUrl
-  if (PUBLIC_PAGES.includes(pathname) || (resetUrl && resetUrl !== DEFAULT_PASSWORD_RESET_URL && pathname === resetUrl)) {
+  if (pathnames.some(page => PUBLIC_PAGES.includes(page) || (resetUrl && resetUrl !== DEFAULT_PASSWORD_RESET_URL && page === resetUrl))) {
     return { level: 'public', reason: 'built-in public page', roles: [] }
   }
 
@@ -90,7 +101,7 @@ export const getRouteAccess = (path: string, method: string, config: RouteAccess
     return { level: 'public', reason: 'built-in public endpoint', roles: [] }
   }
 
-  const whitelistEntry = (config.auth?.whitelist || []).find(pattern => pathMatchesPattern(pathname, pattern))
+  const whitelistEntry = (config.auth?.whitelist || []).find(pattern => pathnames.some(page => pathMatchesPattern(page, pattern)))
   if (whitelistEntry) {
     return { level: 'public', reason: `whitelist: ${whitelistEntry}`, roles: [] }
   }
@@ -100,7 +111,7 @@ export const getRouteAccess = (path: string, method: string, config: RouteAccess
   }
 
   const permissions = config.auth?.permissions || {}
-  const roles = Object.keys(permissions).filter(role => hasPermission(role, pathname, upperMethod, permissions))
+  const roles = Object.keys(permissions).filter(role => pathnames.some(page => hasPermission(role, page, upperMethod, permissions)))
   return { level: 'protected', roles }
 }
 
@@ -126,5 +137,9 @@ export const resolveAccess = (
     return { ...access, allowed: true }
   }
   // hasPermission rather than `roles`: it also lets safe methods (OPTIONS, HEAD, TRACE) through for any role
-  return { ...access, allowed: hasPermission(user.role, toPathname(path), method.toUpperCase(), config.auth?.permissions || {}) }
+  const permissions = config.auth?.permissions || {}
+  return {
+    ...access,
+    allowed: routePathnames(toPathname(path), config).some(page => hasPermission(user.role, page, method.toUpperCase(), permissions))
+  }
 }

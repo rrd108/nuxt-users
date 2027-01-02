@@ -8,7 +8,7 @@ const config: RouteAccessConfig = {
     whitelist: ['/about', '/blog/*', '/api/public/**'],
     permissions: {
       admin: ['*'],
-      editor: ['/posts/*', { path: '/api/posts', methods: ['GET'] }],
+      editor: ['/posts/*', '/settings', { path: '/api/posts', methods: ['GET'] }],
       viewer: [],
     },
   },
@@ -47,6 +47,20 @@ const rows: Row[] = [
   ['/about', 'GET', anonymous, 'public', 'whitelist: /about', true],
   ['/blog/:slug', 'GET', anonymous, 'public', 'whitelist: /blog/*', true],
   ['/api/public/a/b', 'POST', anonymous, 'public', 'whitelist: /api/public/**', true],
+
+  // pages open with a trailing slash too, and get the same answer
+  ['/about/', 'GET', anonymous, 'public', 'whitelist: /about', true],
+  ['/login/', 'GET', anonymous, 'public', 'built-in public page', true],
+  ['/custom-reset/?token=x', 'GET', anonymous, 'public', 'built-in public page', true],
+  ['/settings/', 'GET', editor, 'protected', undefined, true],
+  ['/settings/', 'GET', viewer, 'protected', undefined, false],
+  ['/dashboard/', 'GET', anonymous, 'protected', undefined, false],
+  ['/about//', 'GET', anonymous, 'protected', undefined, false],
+  ['/about/team', 'GET', anonymous, 'protected', undefined, false],
+  // API routes stay strict: they are checked only as requested
+  ['/api/posts/', 'GET', editor, 'protected', undefined, false],
+  ['/api/nuxt-users/me/', 'GET', viewer, 'protected', undefined, false],
+  ['/api/public/', 'GET', anonymous, 'public', 'whitelist: /api/public/**', true],
 
   // open to every signed-in user, whatever the role
   ['/api/nuxt-users/me', 'GET', anonymous, 'authenticated', 'any signed-in user', false],
